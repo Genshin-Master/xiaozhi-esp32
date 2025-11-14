@@ -31,12 +31,19 @@ dependencies:
   lvgl/lvgl: ~9.3.0
   esp_lvgl_port: ~2.6.0
   espressif/esp_io_expander_tca95xx_16bit: ^2.0.0
-  espressif2022/image_player: ==1.1.0~1
-  espressif2022/esp_emote_gfx: ==1.0.0~2
+  espressif2022/image_player: ^1.1.1
+  espressif2022/esp_emote_gfx: ^1.2.0~1
   espressif/adc_mic: ^0.2.1
   espressif/esp_mmap_assets: '>=1.2'
-  txp666/otto-emoji-gif-component: ~1.0.2
+  txp666/otto-emoji-gif-component: ^1.0.4
   espressif/adc_battery_estimation: ^0.2.0
+  espressif/esp_cam_sensor: ^1.5.1
+
+  # 引入 ADF-Libs 的 esp_audio_effects（本地路径，包含采样率转换 esp_ae_rate_cvt）
+  esp_audio_effects:
+    path: 'D:/work/esp32/esp32-lib/esp-adf-libs-master/esp_audio_effects'
+    rules:
+    - if: target in [esp32p4]
 
   # SenseCAP Watcher Board
   wvirgil123/sscma_client:
@@ -69,6 +76,11 @@ dependencies:
     version: '*'
     rules:
     - if: target in [esp32p4]
+  # Use host-side UAC component instead of usb_stream
+  usb_host_uac:
+    version: ^1.3.1
+    rules:
+      - if: target in [esp32p4]
   espfriends/servo_dog_ctrl:
     version: ^0.1.8
     rules:

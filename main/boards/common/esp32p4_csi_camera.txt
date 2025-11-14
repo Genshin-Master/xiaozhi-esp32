@@ -1,0 +1,347 @@
+#include "esp32p4_csi_camera.h"
+
+#include <esp_log.h>
+#include <esp_heap_caps.h>
+#include <cstring>
+
+// Sensor + SCCB
+#include "esp_cam_sensor.h"
+#include "esp_cam_sensor_types.h"
+#include "esp_sccb_intf.h"
+#include "esp_sccb_i2c.h"
+#include "ov5647.h"
+
+// CAM controller (CSI)
+#include "hal/cam_types.h"
+#include "esp_cam_ctlr.h"
+
+// ISP
+#include "esp_isp.h"
+
+// JPEG encoder (new JPEG component, auto-uses HW when available)
+#include "esp_jpeg_enc.h"
+
+// LVGL display glue
+#include "lvgl_display.h"
+#include "lvgl_image.h"
+#include "board.h"
+
+static const char *TAG = "Esp32P4CsiCamera";
+
+Esp32P4CsiCamera::Esp32P4CsiCamera(const Esp32P4CsiConfig &cfg)
+    : cfg_(cfg)
+{
+    ESP_LOGI(TAG, "Init CSI camera: %dx%d, lanes=%d, bitrate=%dMbps, out=%s",
+             cfg_.width, cfg_.height, cfg_.data_lanes, cfg_.lane_bit_rate_mbps,
+             cfg_.output_rgb565 ? "RGB565" : "YUV422");
+
+#if CONFIG_IDF_TARGET_ESP32P4
+    // 0) Basic checks
+    if (cfg_.i2c_bus == nullptr)
+    {
+        ESP_LOGE(TAG, "i2c_bus is null (board must provide I2C master bus)");
+        return;
+    }
+
+    // 1) Create SCCB IO on the provided I2C bus
+    sccb_i2c_config_t sccb_cfg = {
+        .dev_addr_length = I2C_ADDR_BIT_LEN_7,
+        .device_address = cfg_.sccb_addr,
+        .scl_speed_hz = cfg_.sccb_freq_hz,
+        .addr_bits_width = 16,
+        .val_bits_width = 8,
+    };
+    if (sccb_new_i2c_io(cfg_.i2c_bus, &sccb_cfg, (esp_sccb_io_handle_t *)&sccb_) != ESP_OK)
+    {
+        ESP_LOGE(TAG, "Failed to create SCCB IO");
+        return;
+    }
+
+    // 2) Detect sensor (OV5647)
+    esp_cam_sensor_config_t s_cfg = {
+        .sccb_handle = (esp_sccb_io_handle_t)sccb_,
+        .reset_pin = cfg_.reset_pin,
+        .pwdn_pin = cfg_.pwdn_pin,
+        .xclk_pin = cfg_.xclk_pin,
+        .xclk_freq_hz = cfg_.xclk_freq_hz,
+        .sensor_port = ESP_CAM_SENSOR_MIPI_CSI,
+    };
+    sensor_ = ov5647_detect(&s_cfg);
+    if (sensor_ == nullptr)
+    {
+        ESP_LOGE(TAG, "OV5647 not detected");
+        return;
+    }
+    ESP_LOGI(TAG, "Sensor detected: %s", esp_cam_sensor_get_name((esp_cam_sensor_device_t *)sensor_));
+
+    // 3) Query formats and select a MIPI RAW10/RAW8 mode matching width/height
+    esp_cam_sensor_format_array_t fmt_arr{};
+    if (esp_cam_sensor_query_format((esp_cam_sensor_device_t *)sensor_, &fmt_arr) != ESP_OK || fmt_arr.count == 0)
+    {
+        ESP_LOGE(TAG, "No sensor formats available");
+        return;
+    }
+    const esp_cam_sensor_format_t *chosen = nullptr;
+    for (uint32_t i = 0; i < fmt_arr.count; ++i)
+    {
+        const auto &f = fmt_arr.format_array[i];
+        if (f.port == ESP_CAM_SENSOR_MIPI_CSI && f.width == cfg_.width && f.height == cfg_.height &&
+            (f.format == ESP_CAM_SENSOR_PIXFORMAT_RAW10 || f.format == ESP_CAM_SENSOR_PIXFORMAT_RAW8))
+        {
+            chosen = &f;
+            break;
+        }
+    }
+    if (!chosen)
+    {
+        // fallback: first MIPI format
+        for (uint32_t i = 0; i < fmt_arr.count; ++i)
+        {
+            const auto &f = fmt_arr.format_array[i];
+            if (f.port == ESP_CAM_SENSOR_MIPI_CSI)
+            {
+                chosen = &f;
+                break;
+            }
+        }
+    }
+    if (!chosen)
+    {
+        ESP_LOGE(TAG, "No MIPI CSI format found");
+        return;
+    }
+    if (esp_cam_sensor_set_format((esp_cam_sensor_device_t *)sensor_, chosen) != ESP_OK)
+    {
+        ESP_LOGE(TAG, "Failed to set sensor format");
+        return;
+    }
+
+    // 4) Create ISP processor: RAW -> RGB565/YUV422
+    esp_isp_processor_cfg_t isp_cfg = {};
+    isp_cfg.clk_src = ISP_CLK_SRC_DEFAULT;
+    isp_cfg.input_data_source = ISP_INPUT_DATA_SOURCE_MIPI_CSI;
+    isp_cfg.input_data_color_type = (chosen->format == ESP_CAM_SENSOR_PIXFORMAT_RAW10) ? ISP_COLOR_RAW10 : ISP_COLOR_RAW8;
+    isp_cfg.output_data_color_type = cfg_.output_rgb565 ? ISP_COLOR_RGB565 : ISP_COLOR_YUV422;
+    isp_cfg.h_res = cfg_.width;
+    isp_cfg.v_res = cfg_.height;
+    if (esp_isp_new_processor(&isp_cfg, (isp_proc_handle_t *)&isp_) != ESP_OK)
+    {
+        ESP_LOGE(TAG, "Failed to create ISP processor");
+        return;
+    }
+    (void)esp_isp_enable((isp_proc_handle_t)isp_);
+
+    // 5) Create CSI camera controller
+    esp_cam_ctlr_csi_config_t csi_cfg = {};
+    csi_cfg.h_res = cfg_.width;
+    csi_cfg.v_res = cfg_.height;
+    csi_cfg.data_lane_num = cfg_.data_lanes;
+    csi_cfg.lane_bit_rate_mbps = cfg_.lane_bit_rate_mbps;
+    csi_cfg.byte_swap_en = false;
+    csi_cfg.input_data_color_type = CAM_CTLR_COLOR_RAW10;
+    csi_cfg.output_data_color_type = cfg_.output_rgb565 ? CAM_CTLR_COLOR_RGB565 : CAM_CTLR_COLOR_YUV422;
+    csi_cfg.queue_items = 2;
+    if (esp_cam_new_csi_ctlr(&csi_cfg, (esp_cam_ctlr_handle_t *)&cam_) != ESP_OK)
+    {
+        ESP_LOGE(TAG, "Failed to create CSI controller");
+        return;
+    }
+
+    // 6) Start sensor stream and controller
+    int stream_on = 1;
+    (void)esp_cam_sensor_ioctl((esp_cam_sensor_device_t *)sensor_, ESP_CAM_SENSOR_IOC_S_STREAM, &stream_on);
+    (void)esp_cam_ctlr_enable((esp_cam_ctlr_handle_t)cam_);
+    (void)esp_cam_ctlr_start((esp_cam_ctlr_handle_t)cam_);
+
+    // 7) Prepare LVGL preview buffer (RGB565)
+    preview_buf_size_ = cfg_.width * cfg_.height * 2;
+    preview_buf_ = (uint8_t *)heap_caps_malloc(preview_buf_size_, MALLOC_CAP_SPIRAM);
+    if (!preview_buf_)
+    {
+        ESP_LOGE(TAG, "Failed to alloc preview buffer");
+        return;
+    }
+    memset(&preview_image_, 0, sizeof(preview_image_));
+    preview_image_.header.magic = LV_IMAGE_HEADER_MAGIC;
+    preview_image_.header.cf = LV_COLOR_FORMAT_RGB565;
+    preview_image_.header.flags = LV_IMAGE_FLAGS_ALLOCATED | LV_IMAGE_FLAGS_MODIFIABLE;
+    preview_image_.header.w = cfg_.width;
+    preview_image_.header.h = cfg_.height;
+    preview_image_.header.stride = cfg_.width * 2;
+    preview_image_.data_size = preview_buf_size_;
+    preview_image_.data = preview_buf_;
+
+    // 8) Prepare JPEG encoder and output buffer for Explain
+    jpeg_enc_config_t jcfg = DEFAULT_JPEG_ENC_CONFIG();
+    jcfg.width = cfg_.width;
+    jcfg.height = cfg_.height;
+    jcfg.src_type = JPEG_PIXEL_FORMAT_RGB888; // we'll expand RGB565 -> RGB888 on demand
+    jcfg.subsampling = JPEG_SUBSAMPLE_420;
+    jcfg.quality = 75;
+    if (jpeg_enc_open(&jcfg, (jpeg_enc_handle_t *)&jpeg_enc_) != JPEG_ERR_OK)
+    {
+        ESP_LOGW(TAG, "JPEG encoder open failed, Explain() will be disabled");
+        jpeg_enc_ = nullptr;
+    }
+    jpeg_out_buf_cap_ = cfg_.width * cfg_.height * 3; // conservative
+    jpeg_out_buf_ = (uint8_t *)heap_caps_malloc(jpeg_out_buf_cap_, MALLOC_CAP_SPIRAM);
+    if (!jpeg_out_buf_)
+    {
+        ESP_LOGW(TAG, "Failed to alloc JPEG out buffer");
+    }
+
+    initialized_ = true;
+#else
+    ESP_LOGW(TAG, "This camera is intended for ESP32-P4 target only");
+#endif
+}
+
+Esp32P4CsiCamera::~Esp32P4CsiCamera()
+{
+    if (preview_buf_)
+    {
+        heap_caps_free(preview_buf_);
+        preview_buf_ = nullptr;
+    }
+    if (jpeg_enc_)
+    {
+        jpeg_enc_close((jpeg_enc_handle_t)jpeg_enc_);
+        jpeg_enc_ = nullptr;
+    }
+    if (jpeg_out_buf_)
+    {
+        heap_caps_free(jpeg_out_buf_);
+        jpeg_out_buf_ = nullptr;
+    }
+    if (cam_)
+    {
+        esp_cam_ctlr_stop((esp_cam_ctlr_handle_t)cam_);
+        esp_cam_ctlr_disable((esp_cam_ctlr_handle_t)cam_);
+        esp_cam_ctlr_del((esp_cam_ctlr_handle_t)cam_);
+        cam_ = nullptr;
+    }
+    if (isp_)
+    {
+        esp_isp_disable((isp_proc_handle_t)isp_);
+        esp_isp_del_processor((isp_proc_handle_t)isp_);
+        isp_ = nullptr;
+    }
+    if (sensor_)
+    {
+        esp_cam_sensor_del_dev((esp_cam_sensor_device_t *)sensor_);
+        sensor_ = nullptr;
+    }
+    if (sccb_)
+    {
+        esp_sccb_del_i2c_io((esp_sccb_io_handle_t)sccb_);
+        sccb_ = nullptr;
+    }
+}
+
+void Esp32P4CsiCamera::SetExplainUrl(const std::string &url, const std::string &token)
+{
+    explain_url_ = url;
+    explain_token_ = token;
+}
+
+bool Esp32P4CsiCamera::Capture()
+{
+    if (!initialized_)
+    {
+        ESP_LOGE(TAG, "Not initialized yet. TODO: wire CSI+ISP pipeline.");
+        return false;
+    }
+
+    // 1) Get a frame from CSI controller
+    size_t fb_len = 0;
+    const void *fb0 = nullptr;
+    if (esp_cam_ctlr_get_frame_buffer_len((esp_cam_ctlr_handle_t)cam_, &fb_len) != ESP_OK || fb_len == 0)
+    {
+        ESP_LOGE(TAG, "get frame buffer len failed");
+        return false;
+    }
+    if (esp_cam_ctlr_get_internal_buffer((esp_cam_ctlr_handle_t)cam_, 1, &fb0) != ESP_OK || fb0 == nullptr)
+    {
+        ESP_LOGE(TAG, "get internal buffer failed");
+        return false;
+    }
+
+    // 2) Copy to preview buffer
+    size_t copy_len = preview_buf_size_ < fb_len ? preview_buf_size_ : fb_len;
+    memcpy(preview_buf_, fb0, copy_len);
+
+    // 3) Show in LVGL
+    if (auto display = dynamic_cast<LvglDisplay *>(Board::GetInstance().GetDisplay()))
+    {
+        auto image = std::make_unique<LvglSourceImage>(&preview_image_);
+        display->SetPreviewImage(std::move(image));
+    }
+
+    return true;
+}
+
+bool Esp32P4CsiCamera::SetHMirror(bool enabled)
+{
+    if (!sensor_)
+        return false;
+    int val = enabled ? 1 : 0;
+    if (esp_cam_sensor_set_para_value((esp_cam_sensor_device_t *)sensor_, ESP_CAM_SENSOR_HMIRROR, &val, sizeof(val)) == ESP_OK)
+    {
+        return true;
+    }
+    ESP_LOGW(TAG, "Sensor HMirror not supported, try ISP (not implemented)");
+    return false;
+}
+
+bool Esp32P4CsiCamera::SetVFlip(bool enabled)
+{
+    if (!sensor_)
+        return false;
+    int val = enabled ? 1 : 0;
+    if (esp_cam_sensor_set_para_value((esp_cam_sensor_device_t *)sensor_, ESP_CAM_SENSOR_VFLIP, &val, sizeof(val)) == ESP_OK)
+    {
+        return true;
+    }
+    ESP_LOGW(TAG, "Sensor VFlip not supported, try ISP (not implemented)");
+    return false;
+}
+
+std::string Esp32P4CsiCamera::Explain(const std::string &question)
+{
+    (void)question;
+    if (!initialized_ || !jpeg_enc_ || !preview_buf_ || !jpeg_out_buf_)
+    {
+        return "{\"success\": false, \"message\": \"Explain not available\"}";
+    }
+
+    const size_t rgb888_size = (size_t)cfg_.width * cfg_.height * 3;
+    uint8_t *rgb888 = (uint8_t *)jpeg_calloc_align(rgb888_size, 16);
+    if (!rgb888)
+    {
+        return "{\"success\": false, \"message\": \"No memory for RGB888\"}";
+    }
+    const uint16_t *src = (const uint16_t *)preview_buf_;
+    uint8_t *dst = rgb888;
+    for (int i = 0; i < cfg_.width * cfg_.height; ++i)
+    {
+        uint16_t p = src[i];
+        uint8_t r = (uint8_t)(((p >> 11) & 0x1F) * 255 / 31);
+        uint8_t g = (uint8_t)(((p >> 5) & 0x3F) * 255 / 63);
+        uint8_t b = (uint8_t)((p & 0x1F) * 255 / 31);
+        *dst++ = r;
+        *dst++ = g;
+        *dst++ = b;
+    }
+
+    jpeg_error_t jerr = jpeg_enc_process((jpeg_enc_handle_t)jpeg_enc_, rgb888, (int)rgb888_size,
+                                         jpeg_out_buf_, (int)jpeg_out_buf_cap_, &jpeg_out_size_);
+    jpeg_free_align(rgb888);
+    if (jerr != JPEG_ERR_OK || jpeg_out_size_ <= 0)
+    {
+        ESP_LOGE(TAG, "JPEG encode failed: %d", jerr);
+        return "{\"success\": false, \"message\": \"JPEG encode failed\"}";
+    }
+
+    ESP_LOGI(TAG, "Explain JPEG size=%d", jpeg_out_size_);
+    return "{\"success\": true, \"message\": \"JPEG ready\"}";
+}

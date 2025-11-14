@@ -11,27 +11,33 @@
 
 static const char *TAG = "Ml307Board";
 
-Ml307Board::Ml307Board(gpio_num_t tx_pin, gpio_num_t rx_pin, gpio_num_t dtr_pin) : tx_pin_(tx_pin), rx_pin_(rx_pin), dtr_pin_(dtr_pin) {
+Ml307Board::Ml307Board(gpio_num_t tx_pin, gpio_num_t rx_pin, gpio_num_t dtr_pin) : tx_pin_(tx_pin), rx_pin_(rx_pin), dtr_pin_(dtr_pin)
+{
 }
 
-std::string Ml307Board::GetBoardType() {
+std::string Ml307Board::GetBoardType()
+{
     return "ml307";
 }
 
-void Ml307Board::StartNetwork() {
-    auto& application = Application::GetInstance();
+void Ml307Board::StartNetwork()
+{
+    auto &application = Application::GetInstance();
     auto display = Board::GetInstance().GetDisplay();
     display->SetStatus(Lang::Strings::DETECTING_MODULE);
 
-    while (true) {
+    while (true)
+    {
         modem_ = AtModem::Detect(tx_pin_, rx_pin_, dtr_pin_, 921600);
-        if (modem_ != nullptr) {
+        if (modem_ != nullptr)
+        {
             break;
         }
         vTaskDelay(pdMS_TO_TICKS(1000));
     }
 
-    modem_->OnNetworkStateChanged([this, &application](bool network_ready) {
+    modem_->OnNetworkStateChanged([this, &application](bool network_ready)
+                                  {
         if (network_ready) {
             ESP_LOGI(TAG, "Network is ready");
         } else {
@@ -42,18 +48,23 @@ void Ml307Board::StartNetwork() {
                     application.SetDeviceState(kDeviceStateIdle);
                 });
             }
-        }
-    });
+        } });
 
     // Wait for network ready
     display->SetStatus(Lang::Strings::REGISTERING_NETWORK);
-    while (true) {
+    while (true)
+    {
         auto result = modem_->WaitForNetworkReady();
-        if (result == NetworkStatus::ErrorInsertPin) {
+        if (result == NetworkStatus::ErrorInsertPin)
+        {
             application.Alert(Lang::Strings::ERROR, Lang::Strings::PIN_ERROR, "triangle_exclamation", Lang::Sounds::OGG_ERR_PIN);
-        } else if (result == NetworkStatus::ErrorRegistrationDenied) {
+        }
+        else if (result == NetworkStatus::ErrorRegistrationDenied)
+        {
             application.Alert(Lang::Strings::ERROR, Lang::Strings::REG_ERROR, "triangle_exclamation", Lang::Sounds::OGG_ERR_REG);
-        } else {
+        }
+        else
+        {
             break;
         }
         vTaskDelay(pdMS_TO_TICKS(10000));
@@ -68,24 +79,36 @@ void Ml307Board::StartNetwork() {
     ESP_LOGI(TAG, "ML307 ICCID: %s", iccid.c_str());
 }
 
-NetworkInterface* Ml307Board::GetNetwork() {
+NetworkInterface *Ml307Board::GetNetwork()
+{
     return modem_.get();
 }
 
-const char* Ml307Board::GetNetworkStateIcon() {
-    if (modem_ == nullptr || !modem_->network_ready()) {
+const char *Ml307Board::GetNetworkStateIcon()
+{
+    if (modem_ == nullptr || !modem_->network_ready())
+    {
         return FONT_AWESOME_SIGNAL_OFF;
     }
     int csq = modem_->GetCsq();
-    if (csq == -1) {
+    if (csq == -1)
+    {
         return FONT_AWESOME_SIGNAL_OFF;
-    } else if (csq >= 0 && csq <= 14) {
+    }
+    else if (csq >= 0 && csq <= 14)
+    {
         return FONT_AWESOME_SIGNAL_WEAK;
-    } else if (csq >= 15 && csq <= 19) {
+    }
+    else if (csq >= 15 && csq <= 19)
+    {
         return FONT_AWESOME_SIGNAL_FAIR;
-    } else if (csq >= 20 && csq <= 24) {
+    }
+    else if (csq >= 20 && csq <= 24)
+    {
         return FONT_AWESOME_SIGNAL_GOOD;
-    } else if (csq >= 25 && csq <= 31) {
+    }
+    else if (csq >= 25 && csq <= 31)
+    {
         return FONT_AWESOME_SIGNAL_STRONG;
     }
 
@@ -93,7 +116,8 @@ const char* Ml307Board::GetNetworkStateIcon() {
     return FONT_AWESOME_SIGNAL_OFF;
 }
 
-std::string Ml307Board::GetBoardJson() {
+std::string Ml307Board::GetBoardJson()
+{
     // Set the board type for OTA
     std::string board_json = std::string("{\"type\":\"" BOARD_TYPE "\",");
     board_json += "\"name\":\"" BOARD_NAME "\",";
@@ -106,14 +130,16 @@ std::string Ml307Board::GetBoardJson() {
     return board_json;
 }
 
-void Ml307Board::SetPowerSaveMode(bool enabled) {
+void Ml307Board::SetPowerSaveMode(bool enabled)
+{
     // TODO: Implement power save mode for ML307
 }
 
-std::string Ml307Board::GetDeviceStatusJson() {
+std::string Ml307Board::GetDeviceStatusJson()
+{
     /*
      * 返回设备状态JSON
-     * 
+     *
      * 返回的JSON结构如下：
      * {
      *     "audio_speaker": {
@@ -134,13 +160,14 @@ std::string Ml307Board::GetDeviceStatusJson() {
      *     }
      * }
      */
-    auto& board = Board::GetInstance();
+    auto &board = Board::GetInstance();
     auto root = cJSON_CreateObject();
 
     // Audio speaker
     auto audio_speaker = cJSON_CreateObject();
     auto audio_codec = board.GetAudioCodec();
-    if (audio_codec) {
+    if (audio_codec)
+    {
         cJSON_AddNumberToObject(audio_speaker, "volume", audio_codec->output_volume());
     }
     cJSON_AddItemToObject(root, "audio_speaker", audio_speaker);
@@ -148,13 +175,16 @@ std::string Ml307Board::GetDeviceStatusJson() {
     // Screen brightness
     auto backlight = board.GetBacklight();
     auto screen = cJSON_CreateObject();
-    if (backlight) {
+    if (backlight)
+    {
         cJSON_AddNumberToObject(screen, "brightness", backlight->brightness());
     }
     auto display = board.GetDisplay();
-    if (display && display->height() > 64) { // For LCD display only
+    if (display && display->height() > 64)
+    { // For LCD display only
         auto theme = display->GetTheme();
-        if (theme != nullptr) {
+        if (theme != nullptr)
+        {
             cJSON_AddStringToObject(screen, "theme", theme->name().c_str());
         }
     }
@@ -164,8 +194,9 @@ std::string Ml307Board::GetDeviceStatusJson() {
     int battery_level = 0;
     bool charging = false;
     bool discharging = false;
-    if (board.GetBatteryLevel(battery_level, charging, discharging)) {
-        cJSON* battery = cJSON_CreateObject();
+    if (board.GetBatteryLevel(battery_level, charging, discharging))
+    {
+        cJSON *battery = cJSON_CreateObject();
         cJSON_AddNumberToObject(battery, "level", battery_level);
         cJSON_AddBoolToObject(battery, "charging", charging);
         cJSON_AddItemToObject(root, "battery", battery);
@@ -176,15 +207,24 @@ std::string Ml307Board::GetDeviceStatusJson() {
     cJSON_AddStringToObject(network, "type", "cellular");
     cJSON_AddStringToObject(network, "carrier", modem_->GetCarrierName().c_str());
     int csq = modem_->GetCsq();
-    if (csq == -1) {
+    if (csq == -1)
+    {
         cJSON_AddStringToObject(network, "signal", "unknown");
-    } else if (csq >= 0 && csq <= 14) {
+    }
+    else if (csq >= 0 && csq <= 14)
+    {
         cJSON_AddStringToObject(network, "signal", "very weak");
-    } else if (csq >= 15 && csq <= 19) {
+    }
+    else if (csq >= 15 && csq <= 19)
+    {
         cJSON_AddStringToObject(network, "signal", "weak");
-    } else if (csq >= 20 && csq <= 24) {
+    }
+    else if (csq >= 20 && csq <= 24)
+    {
         cJSON_AddStringToObject(network, "signal", "medium");
-    } else if (csq >= 25 && csq <= 31) {
+    }
+    else if (csq >= 25 && csq <= 31)
+    {
         cJSON_AddStringToObject(network, "signal", "strong");
     }
     cJSON_AddItemToObject(root, "network", network);

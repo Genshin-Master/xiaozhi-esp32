@@ -29,29 +29,29 @@
 
 #ifdef CONFIG_ESP_HI_WEB_CONTROL_ENABLED
 #include "esp_hi_web_control.h"
-#endif //CONFIG_ESP_HI_WEB_CONTROL_ENABLED
+#endif // CONFIG_ESP_HI_WEB_CONTROL_ENABLED
 
 #define TAG "ESP_HI"
 
 static const ili9341_lcd_init_cmd_t vendor_specific_init[] = {
-    {0x11, NULL, 0, 120},     // Sleep out, Delay 120ms
-    {0xB1, (uint8_t []){0x05, 0x3A, 0x3A}, 3, 0},
-    {0xB2, (uint8_t []){0x05, 0x3A, 0x3A}, 3, 0},
-    {0xB3, (uint8_t []){0x05, 0x3A, 0x3A, 0x05, 0x3A, 0x3A}, 6, 0},
-    {0xB4, (uint8_t []){0x03}, 1, 0},   // Dot inversion
-    {0xC0, (uint8_t []){0x44, 0x04, 0x04}, 3, 0},
-    {0xC1, (uint8_t []){0xC0}, 1, 0},
-    {0xC2, (uint8_t []){0x0D, 0x00}, 2, 0},
-    {0xC3, (uint8_t []){0x8D, 0x6A}, 2, 0},
-    {0xC4, (uint8_t []){0x8D, 0xEE}, 2, 0},
-    {0xC5, (uint8_t []){0x08}, 1, 0},
-    {0xE0, (uint8_t []){0x0F, 0x10, 0x03, 0x03, 0x07, 0x02, 0x00, 0x02, 0x07, 0x0C, 0x13, 0x38, 0x0A, 0x0E, 0x03, 0x10}, 16, 0},
-    {0xE1, (uint8_t []){0x10, 0x0B, 0x04, 0x04, 0x10, 0x03, 0x00, 0x03, 0x03, 0x09, 0x17, 0x33, 0x0B, 0x0C, 0x06, 0x10}, 16, 0},
-    {0x35, (uint8_t []){0x00}, 1, 0},
-    {0x3A, (uint8_t []){0x05}, 1, 0},
-    {0x36, (uint8_t []){0xC8}, 1, 0},
-    {0x29, NULL, 0, 0},     // Display on
-    {0x2C, NULL, 0, 0},     // Memory write
+    {0x11, NULL, 0, 120}, // Sleep out, Delay 120ms
+    {0xB1, (uint8_t[]){0x05, 0x3A, 0x3A}, 3, 0},
+    {0xB2, (uint8_t[]){0x05, 0x3A, 0x3A}, 3, 0},
+    {0xB3, (uint8_t[]){0x05, 0x3A, 0x3A, 0x05, 0x3A, 0x3A}, 6, 0},
+    {0xB4, (uint8_t[]){0x03}, 1, 0}, // Dot inversion
+    {0xC0, (uint8_t[]){0x44, 0x04, 0x04}, 3, 0},
+    {0xC1, (uint8_t[]){0xC0}, 1, 0},
+    {0xC2, (uint8_t[]){0x0D, 0x00}, 2, 0},
+    {0xC3, (uint8_t[]){0x8D, 0x6A}, 2, 0},
+    {0xC4, (uint8_t[]){0x8D, 0xEE}, 2, 0},
+    {0xC5, (uint8_t[]){0x08}, 1, 0},
+    {0xE0, (uint8_t[]){0x0F, 0x10, 0x03, 0x03, 0x07, 0x02, 0x00, 0x02, 0x07, 0x0C, 0x13, 0x38, 0x0A, 0x0E, 0x03, 0x10}, 16, 0},
+    {0xE1, (uint8_t[]){0x10, 0x0B, 0x04, 0x04, 0x10, 0x03, 0x00, 0x03, 0x03, 0x09, 0x17, 0x33, 0x0B, 0x0C, 0x06, 0x10}, 16, 0},
+    {0x35, (uint8_t[]){0x00}, 1, 0},
+    {0x3A, (uint8_t[]){0x05}, 1, 0},
+    {0x36, (uint8_t[]){0xC8}, 1, 0},
+    {0x29, NULL, 0, 0}, // Display on
+    {0x2C, NULL, 0, 0}, // Memory write
 };
 
 static const led_strip_config_t bsp_strip_config = {
@@ -59,46 +59,49 @@ static const led_strip_config_t bsp_strip_config = {
     .max_leds = 4,
     .led_model = LED_MODEL_WS2812,
     .flags = {
-        .invert_out = false
-    }
-};
+        .invert_out = false}};
 
 static const led_strip_rmt_config_t bsp_rmt_config = {
     .clk_src = RMT_CLK_SRC_DEFAULT,
     .resolution_hz = 10 * 1000 * 1000,
     .flags = {
-        .with_dma = false
-    }
-};
+        .with_dma = false}};
 
-class EspHi : public WifiBoard {
+class EspHi : public WifiBoard
+{
 private:
     Button boot_button_;
     Button audio_wake_button_;
     Button move_wake_button_;
-    anim::EmojiWidget* display_ = nullptr;
+    anim::EmojiWidget *display_ = nullptr;
     bool web_server_initialized_ = false;
     led_strip_handle_t led_strip_;
     bool led_on_ = false;
 
 #ifdef CONFIG_ESP_HI_WEB_CONTROL_ENABLED
-    static void wifi_event_handler(void* arg, esp_event_base_t event_base,
-                                 int32_t event_id, void* event_data)
+    static void wifi_event_handler(void *arg, esp_event_base_t event_base,
+                                   int32_t event_id, void *event_data)
     {
-        if (event_base == WIFI_EVENT && event_id == WIFI_EVENT_STA_CONNECTED) {
+        if (event_base == WIFI_EVENT && event_id == WIFI_EVENT_STA_CONNECTED)
+        {
 
             xTaskCreate(
-                [](void* arg) {
-                    EspHi* instance = static_cast<EspHi*>(arg);
-                    
+                [](void *arg)
+                {
+                    EspHi *instance = static_cast<EspHi *>(arg);
+
                     vTaskDelay(5000 / portTICK_PERIOD_MS);
 
-                    if (!instance->web_server_initialized_) {
+                    if (!instance->web_server_initialized_)
+                    {
                         ESP_LOGI(TAG, "WiFi connected, init web control server");
                         esp_err_t err = esp_hi_web_control_server_init();
-                        if (err != ESP_OK) {
+                        if (err != ESP_OK)
+                        {
                             ESP_LOGE(TAG, "Failed to initialize web control server: %d", err);
-                        } else {
+                        }
+                        else
+                        {
                             ESP_LOGI(TAG, "Web control server initialized");
                             instance->web_server_initialized_ = true;
                         }
@@ -110,26 +113,32 @@ private:
                 1024 * 10, arg, 5, nullptr);
         }
     }
-#endif //CONFIG_ESP_HI_WEB_CONTROL_ENABLED
+#endif // CONFIG_ESP_HI_WEB_CONTROL_ENABLED
 
     void HandleMoveWakePressDown(int64_t current_time, int64_t &last_trigger_time, int &gesture_state)
     {
         int64_t interval = last_trigger_time == 0 ? 0 : current_time - last_trigger_time;
         last_trigger_time = current_time;
 
-        if (interval > 1000) {
+        if (interval > 1000)
+        {
             gesture_state = 0;
-        } else {
-            switch (gesture_state) {
+        }
+        else
+        {
+            switch (gesture_state)
+            {
             case 0:
                 break;
             case 1:
-                if (interval > 300) {
+                if (interval > 300)
+                {
                     gesture_state = 2;
                 }
                 break;
             case 2:
-                if (interval > 100) {
+                if (interval > 100)
+                {
                     gesture_state = 0;
                 }
                 break;
@@ -141,19 +150,25 @@ private:
     {
         int64_t interval = current_time - last_trigger_time;
 
-        if (interval > 1000) {
+        if (interval > 1000)
+        {
             gesture_state = 0;
-        } else {
-            switch (gesture_state) {
+        }
+        else
+        {
+            switch (gesture_state)
+            {
             case 0:
-                if (interval > 300) {
+                if (interval > 300)
+                {
                     gesture_state = 1;
                 }
                 break;
             case 1:
                 break;
             case 2:
-                if (interval < 100) {
+                if (interval < 100)
+                {
                     ESP_LOGI(TAG, "gesture detected");
                     gesture_state = 0;
                     auto &app = Application::GetInstance();
@@ -167,34 +182,33 @@ private:
     void InitializeButtons()
     {
         static int64_t last_trigger_time = 0;
-        static int gesture_state = 0;  // 0: init, 1: wait second long interval, 2: wait oscillation
+        static int gesture_state = 0; // 0: init, 1: wait second long interval, 2: wait oscillation
 
-        boot_button_.OnClick([this]() {
+        boot_button_.OnClick([this]()
+                             {
             auto &app = Application::GetInstance();
             if (app.GetDeviceState() == kDeviceStateStarting && !WifiStation::GetInstance().IsConnected()) {
                 ResetWifiConfiguration();
             }
-            app.ToggleChatState();
-        });
+            app.ToggleChatState(); });
 
-        audio_wake_button_.OnPressDown([this]() {
-        });
+        audio_wake_button_.OnPressDown([this]() {});
 
-        audio_wake_button_.OnPressUp([this]() {
-        });
+        audio_wake_button_.OnPressUp([this]() {});
 
-        move_wake_button_.OnPressDown([this]() {
+        move_wake_button_.OnPressDown([this]()
+                                      {
             int64_t current_time = esp_timer_get_time() / 1000;
-            HandleMoveWakePressDown(current_time, last_trigger_time, gesture_state);
-        });
+            HandleMoveWakePressDown(current_time, last_trigger_time, gesture_state); });
 
-        move_wake_button_.OnPressUp([this]() {
+        move_wake_button_.OnPressUp([this]()
+                                    {
             int64_t current_time = esp_timer_get_time() / 1000;
-            HandleMoveWakePressUp(current_time, last_trigger_time, gesture_state);
-        });
+            HandleMoveWakePressUp(current_time, last_trigger_time, gesture_state); });
     }
-    
-    void InitializeLed() {
+
+    void InitializeLed()
+    {
         ESP_LOGI(TAG, "BLINK_GPIO setting %d", bsp_strip_config.strip_gpio_num);
 
         ESP_ERROR_CHECK(led_strip_new_rmt_device(&bsp_strip_config, &bsp_rmt_config, &led_strip_));
@@ -205,7 +219,8 @@ private:
         led_strip_refresh(led_strip_);
     }
 
-    esp_err_t SetLedColor(uint8_t r, uint8_t g, uint8_t b) {
+    esp_err_t SetLedColor(uint8_t r, uint8_t g, uint8_t b)
+    {
         esp_err_t ret = ESP_OK;
 
         ret |= led_strip_set_pixel(led_strip_, 0, r, g, b);
@@ -224,8 +239,8 @@ private:
 
 #ifdef CONFIG_ESP_HI_WEB_CONTROL_ENABLED
         ESP_ERROR_CHECK(esp_event_handler_register(WIFI_EVENT, WIFI_EVENT_STA_CONNECTED,
-                                                 &wifi_event_handler, this));
-#endif //CONFIG_ESP_HI_WEB_CONTROL_ENABLED
+                                                   &wifi_event_handler, this));
+#endif // CONFIG_ESP_HI_WEB_CONTROL_ENABLED
     }
 
     void InitializeSpi()
@@ -268,7 +283,7 @@ private:
         panel_config.reset_gpio_num = DISPLAY_RST_PIN;
         panel_config.rgb_ele_order = DISPLAY_RGB_ORDER;
         panel_config.bits_per_pixel = 16;
-        panel_config.vendor_config = (void *) &vendor_config;
+        panel_config.vendor_config = (void *)&vendor_config;
         ESP_ERROR_CHECK(esp_lcd_new_panel_ili9341(panel_io, &panel_config, &panel));
 
         esp_lcd_panel_reset(panel);
@@ -299,98 +314,123 @@ private:
 
     void InitializeTools()
     {
-        auto& mcp_server = McpServer::GetInstance();
-        
+        auto &mcp_server = McpServer::GetInstance();
+
         // 基础动作控制
         mcp_server.AddTool("self.dog.basic_control", "机器人的基础动作。机器人可以做以下基础动作：\n"
-            "forward: 向前移动\nbackward: 向后移动\nturn_left: 向左转\nturn_right: 向右转\nstop: 立即停止当前动作", 
-            PropertyList({
-                Property("action", kPropertyTypeString),
-            }), [this](const PropertyList& properties) -> ReturnValue {
-                const std::string& action = properties["action"].value<std::string>();
-                if (action == "forward") {
-                    servo_dog_ctrl_send(DOG_STATE_FORWARD, NULL);
-                } else if (action == "backward") {
-                    servo_dog_ctrl_send(DOG_STATE_BACKWARD, NULL);
-                } else if (action == "turn_left") {
-                    servo_dog_ctrl_send(DOG_STATE_TURN_LEFT, NULL);
-                } else if (action == "turn_right") {
-                    servo_dog_ctrl_send(DOG_STATE_TURN_RIGHT, NULL);
-                } else if (action == "stop") {
-                    servo_dog_ctrl_send(DOG_STATE_IDLE, NULL);
-                } else {
-                    return false;
-                }
-                return true;
-            });
-        
+                                                     "forward: 向前移动\nbackward: 向后移动\nturn_left: 向左转\nturn_right: 向右转\nstop: 立即停止当前动作",
+                           PropertyList({
+                               Property("action", kPropertyTypeString),
+                           }),
+                           [this](const PropertyList &properties) -> ReturnValue
+                           {
+                               const std::string &action = properties["action"].value<std::string>();
+                               if (action == "forward")
+                               {
+                                   servo_dog_ctrl_send(DOG_STATE_FORWARD, NULL);
+                               }
+                               else if (action == "backward")
+                               {
+                                   servo_dog_ctrl_send(DOG_STATE_BACKWARD, NULL);
+                               }
+                               else if (action == "turn_left")
+                               {
+                                   servo_dog_ctrl_send(DOG_STATE_TURN_LEFT, NULL);
+                               }
+                               else if (action == "turn_right")
+                               {
+                                   servo_dog_ctrl_send(DOG_STATE_TURN_RIGHT, NULL);
+                               }
+                               else if (action == "stop")
+                               {
+                                   servo_dog_ctrl_send(DOG_STATE_IDLE, NULL);
+                               }
+                               else
+                               {
+                                   return false;
+                               }
+                               return true;
+                           });
+
         // 扩展动作控制
         mcp_server.AddTool("self.dog.advanced_control", "机器人的扩展动作。机器人可以做以下扩展动作：\n"
-            "sway_back_forth: 前后摇摆\nlay_down: 趴下\nsway: 左右摇摆\nretract_legs: 收回腿部\n"
-            "shake_hand: 握手\nshake_back_legs: 伸懒腰\njump_forward: 向前跳跃", 
-            PropertyList({
-                Property("action", kPropertyTypeString),
-            }), [this](const PropertyList& properties) -> ReturnValue {
-                const std::string& action = properties["action"].value<std::string>();
-                if (action == "sway_back_forth") {
-                    servo_dog_ctrl_send(DOG_STATE_SWAY_BACK_FORTH, NULL);
-                } else if (action == "lay_down") {
-                    servo_dog_ctrl_send(DOG_STATE_LAY_DOWN, NULL);
-                } else if (action == "sway") {
-                    dog_action_args_t args = {
-                        .repeat_count = 4,
-                    };
-                    servo_dog_ctrl_send(DOG_STATE_SWAY, &args);
-                } else if (action == "retract_legs") {
-                    servo_dog_ctrl_send(DOG_STATE_RETRACT_LEGS, NULL);
-                } else if (action == "shake_hand") {
-                    servo_dog_ctrl_send(DOG_STATE_SHAKE_HAND, NULL);
-                } else if (action == "shake_back_legs") {
-                    servo_dog_ctrl_send(DOG_STATE_SHAKE_BACK_LEGS, NULL);
-                } else if (action == "jump_forward") {
-                    servo_dog_ctrl_send(DOG_STATE_JUMP_FORWARD, NULL);
-                } else {
-                    return false;
-                }
-                return true;
-            });
+                                                        "sway_back_forth: 前后摇摆\nlay_down: 趴下\nsway: 左右摇摆\nretract_legs: 收回腿部\n"
+                                                        "shake_hand: 握手\nshake_back_legs: 伸懒腰\njump_forward: 向前跳跃",
+                           PropertyList({
+                               Property("action", kPropertyTypeString),
+                           }),
+                           [this](const PropertyList &properties) -> ReturnValue
+                           {
+                               const std::string &action = properties["action"].value<std::string>();
+                               if (action == "sway_back_forth")
+                               {
+                                   servo_dog_ctrl_send(DOG_STATE_SWAY_BACK_FORTH, NULL);
+                               }
+                               else if (action == "lay_down")
+                               {
+                                   servo_dog_ctrl_send(DOG_STATE_LAY_DOWN, NULL);
+                               }
+                               else if (action == "sway")
+                               {
+                                   dog_action_args_t args = {
+                                       .repeat_count = 4,
+                                   };
+                                   servo_dog_ctrl_send(DOG_STATE_SWAY, &args);
+                               }
+                               else if (action == "retract_legs")
+                               {
+                                   servo_dog_ctrl_send(DOG_STATE_RETRACT_LEGS, NULL);
+                               }
+                               else if (action == "shake_hand")
+                               {
+                                   servo_dog_ctrl_send(DOG_STATE_SHAKE_HAND, NULL);
+                               }
+                               else if (action == "shake_back_legs")
+                               {
+                                   servo_dog_ctrl_send(DOG_STATE_SHAKE_BACK_LEGS, NULL);
+                               }
+                               else if (action == "jump_forward")
+                               {
+                                   servo_dog_ctrl_send(DOG_STATE_JUMP_FORWARD, NULL);
+                               }
+                               else
+                               {
+                                   return false;
+                               }
+                               return true;
+                           });
 
         // 灯光控制
-        mcp_server.AddTool("self.light.get_power", "获取灯是否打开", PropertyList(), [this](const PropertyList& properties) -> ReturnValue {
-            return led_on_;
-        });
+        mcp_server.AddTool("self.light.get_power", "获取灯是否打开", PropertyList(), [this](const PropertyList &properties) -> ReturnValue
+                           { return led_on_; });
 
-        mcp_server.AddTool("self.light.turn_on", "打开灯", PropertyList(), [this](const PropertyList& properties) -> ReturnValue {
+        mcp_server.AddTool("self.light.turn_on", "打开灯", PropertyList(), [this](const PropertyList &properties) -> ReturnValue
+                           {
             SetLedColor(0xFF, 0xFF, 0xFF);
             led_on_ = true;
-            return true;
-        });
+            return true; });
 
-        mcp_server.AddTool("self.light.turn_off", "关闭灯", PropertyList(), [this](const PropertyList& properties) -> ReturnValue {
+        mcp_server.AddTool("self.light.turn_off", "关闭灯", PropertyList(), [this](const PropertyList &properties) -> ReturnValue
+                           {
             SetLedColor(0x00, 0x00, 0x00);
             led_on_ = false;
-            return true;
-        });
+            return true; });
 
-        mcp_server.AddTool("self.light.set_rgb", "设置RGB颜色", PropertyList({
-            Property("r", kPropertyTypeInteger, 0, 255),
-            Property("g", kPropertyTypeInteger, 0, 255),
-            Property("b", kPropertyTypeInteger, 0, 255)
-        }), [this](const PropertyList& properties) -> ReturnValue {
+        mcp_server.AddTool("self.light.set_rgb", "设置RGB颜色", PropertyList({Property("r", kPropertyTypeInteger, 0, 255), Property("g", kPropertyTypeInteger, 0, 255), Property("b", kPropertyTypeInteger, 0, 255)}), [this](const PropertyList &properties) -> ReturnValue
+                           {
             int r = properties["r"].value<int>();
             int g = properties["g"].value<int>();
             int b = properties["b"].value<int>();
 
             led_on_ = true;
             SetLedColor(r, g, b);
-            return true;
-        });
+            return true; });
     }
 
 public:
     EspHi() : boot_button_(BOOT_BUTTON_GPIO),
-        audio_wake_button_(AUDIO_WAKE_BUTTON_GPIO),
-        move_wake_button_(MOVE_WAKE_BUTTON_GPIO)
+              audio_wake_button_(AUDIO_WAKE_BUTTON_GPIO),
+              move_wake_button_(MOVE_WAKE_BUTTON_GPIO)
     {
         InitializeButtons();
         InitializeIot();
@@ -398,13 +438,13 @@ public:
         InitializeLcdDisplay();
         InitializeTools();
 
-        DeviceStateEventManager::GetInstance().RegisterStateChangeCallback([this](DeviceState previous_state, DeviceState current_state) {
+        DeviceStateEventManager::GetInstance().RegisterStateChangeCallback([this](DeviceState previous_state, DeviceState current_state)
+                                                                           {
             ESP_LOGD(TAG, "Device state changed from %d to %d", previous_state, current_state);
-            this->GetAudioCodec()->EnableOutput(current_state == kDeviceStateSpeaking);
-        });
+            this->GetAudioCodec()->EnableOutput(current_state == kDeviceStateSpeaking); });
     }
 
-    virtual AudioCodec* GetAudioCodec() override
+    virtual AudioCodec *GetAudioCodec() override
     {
         static AdcPdmAudioCodec audio_codec(
             AUDIO_INPUT_SAMPLE_RATE,
@@ -416,7 +456,7 @@ public:
         return &audio_codec;
     }
 
-    virtual Display* GetDisplay() override
+    virtual Display *GetDisplay() override
     {
         return display_;
     }

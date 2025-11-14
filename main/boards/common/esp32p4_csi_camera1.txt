@@ -1,0 +1,84 @@
+#ifndef ESP32P4_CSI_CAMERA_H
+#define ESP32P4_CSI_CAMERA_H
+
+#include <string>
+#include <cstdint>
+#include "camera.h"
+#include "driver/gpio.h"
+#include "driver/i2c_master.h"
+#include "lvgl.h"
+
+// Minimal configuration for ESP32-P4 CSI + ISP camera pipeline
+struct Esp32P4CsiConfig
+{
+    // Image size
+    int width = 640;
+    int height = 480;
+
+    // MIPI-CSI parameters
+    int data_lanes = 2;               // number of data lanes
+    int lane_bit_rate_mbps = 800;     // per-lane bit-rate (Mb/s)
+    uint32_t mipi_clk_hz = 800000000; // MIPI RX clock (if needed by driver)
+    uint32_t hs_settle = 0;           // HS settle (0 = auto or board-specific)
+    bool line_sync_en = false;        // enable line short packet if sensor provides
+
+    // ISP output selection
+    bool output_rgb565 = true; // true: RGB565 for LVGL, false: YUV422
+
+    // Sensor SCCB/I2C (provided by board)
+    i2c_master_bus_handle_t i2c_bus = nullptr; // required: I2C master bus handle
+    uint16_t sccb_addr = 0x36;                 // default OV5647 address
+    uint32_t sccb_freq_hz = 400000;            // SCCB clock
+
+    // Sensor control pins (optional, -1 if unused)
+    gpio_num_t reset_pin = GPIO_NUM_NC;
+    gpio_num_t pwdn_pin = GPIO_NUM_NC;
+    gpio_num_t xclk_pin = GPIO_NUM_NC;
+    int xclk_freq_hz = 24000000; // sensor XCLK if used
+
+    // IPA/ISP tuning JSON path (optional, RAW sensors)
+    const char *ipa_json_path = nullptr;
+};
+
+class Esp32P4CsiCamera : public Camera
+{
+public:
+    explicit Esp32P4CsiCamera(const Esp32P4CsiConfig &cfg);
+    ~Esp32P4CsiCamera();
+
+    void SetExplainUrl(const std::string &url, const std::string &token) override;
+    bool Capture() override;
+    bool SetHMirror(bool enabled) override;
+    bool SetVFlip(bool enabled) override;
+    std::string Explain(const std::string &question) override;
+
+private:
+    Esp32P4CsiConfig cfg_;
+    std::string explain_url_;
+    std::string explain_token_;
+
+    // Opaque handles (to be wired to esp_cam_sensor / cam controller / ISP / JPEG)
+    void *sensor_ = nullptr;   // esp_cam_sensor_device_t*
+    void *cam_ = nullptr;      // esp_cam_ctlr_handle_t
+    void *isp_ = nullptr;      // isp_proc_handle_t
+    void *sccb_ = nullptr;     // esp_sccb_io_handle_t
+    void *jpeg_enc_ = nullptr; // jpeg_enc_handle_t
+
+    // Preview image buffer (RGB565) for LVGL
+    lv_img_dsc_t preview_image_{};
+    uint8_t *preview_buf_ = nullptr;
+    size_t preview_buf_size_ = 0;
+
+    // JPEG output buffer for Explain
+    uint8_t *jpeg_out_buf_ = nullptr;
+    size_t jpeg_out_buf_cap_ = 0; // capacity
+    int jpeg_out_size_ = 0;       // actual size
+
+    bool initialized_ = false;
+
+    // Non-copyable
+    Esp32P4CsiCamera(const Esp32P4CsiCamera &) = delete;
+    Esp32P4CsiCamera &operator=(const Esp32P4CsiCamera &) = delete;
+};
+
+#endif // ESP32P4_CSI_CAMERA_H

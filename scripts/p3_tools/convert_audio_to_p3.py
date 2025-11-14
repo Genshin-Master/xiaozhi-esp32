@@ -46,6 +46,7 @@ def encode_audio_to_opus(input_file, output_file, target_lufs=None):
             frame = audio[i:i + frame_size]
             opus_data = encoder.encode(frame.tobytes(), frame_size=frame_size)
             packet = struct.pack('>BBH', 0, 0, len(opus_data)) + opus_data
+            print(len(opus_data))
             f.write(packet)
 
 if __name__ == "__main__":

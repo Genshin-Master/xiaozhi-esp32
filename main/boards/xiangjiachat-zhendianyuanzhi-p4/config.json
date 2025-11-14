@@ -1,0 +1,9 @@
+{
+    "target": "esp32p4",
+    "builds": [
+        {
+            "name": "xiangjiachat-zhendianyuanzhi-p4",
+            "sdkconfig_append": []
+        }
+    ]
+}

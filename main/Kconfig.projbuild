@@ -373,6 +373,12 @@ choice BOARD_TYPE
     config BOARD_TYPE_YUNLIAO_S3
         bool "小智云聊-S3"
         depends on IDF_TARGET_ESP32S3
+    config BOARD_TYPE_XIANGJIA_CHAT_ZHEN_DIAN_YUAN_ZHI_P4
+        bool "相加科技·正点原子-P4"
+        depends on IDF_TARGET_ESP32P4
+    config BOARD_TYPE_XIANGJIA_CHAT_WAVESHARE_P4
+        bool "相加科技·微雪-P4"
+        depends on IDF_TARGET_ESP32P4
 endchoice
 
 choice ESP_S3_LCD_EV_Board_Version_TYPE
@@ -532,7 +538,7 @@ config USE_AUDIO_PROCESSOR
 config USE_DEVICE_AEC
     bool "Enable Device-Side AEC"
     default n
-        depends on USE_AUDIO_PROCESSOR && (BOARD_TYPE_ESP_BOX_3 || BOARD_TYPE_ESP_BOX || BOARD_TYPE_ESP_BOX_LITE || BOARD_TYPE_LICHUANG_DEV || BOARD_TYPE_ESP32S3_KORVO2_V3 || BOARD_TYPE_ESP32S3_Touch_AMOLED_1_75 || BOARD_TYPE_ESP32S3_Touch_AMOLED_2_06 || BOARD_TYPE_ESP32P4_WIFI6_Touch_LCD_4B || BOARD_TYPE_ESP32P4_WIFI6_Touch_LCD_XC || BOARD_TYPE_ESP_S3_LCD_EV_Board_2 || BOARD_TYPE_YUNLIAO_S3)
+        depends on USE_AUDIO_PROCESSOR && (BOARD_TYPE_ESP_BOX_3 || BOARD_TYPE_ESP_BOX || BOARD_TYPE_ESP_BOX_LITE || BOARD_TYPE_LICHUANG_DEV || BOARD_TYPE_ESP32S3_KORVO2_V3 || BOARD_TYPE_ESP32S3_Touch_AMOLED_1_75 || BOARD_TYPE_ESP32S3_Touch_AMOLED_2_06 || BOARD_TYPE_ESP32P4_WIFI6_Touch_LCD_4B || BOARD_TYPE_ESP32P4_WIFI6_Touch_LCD_XC || BOARD_TYPE_ESP_S3_LCD_EV_Board_2 || BOARD_TYPE_YUNLIAO_S3 || BOARD_TYPE_XIANGJIA_CHAT_ZHEN_DIAN_YUAN_ZHI_P4 || BOARD_TYPE_XIANGJIA_CHAT_WAVESHARE_P4)
     help
         因为性能不够，不建议和微信聊天界面风格同时开启
 
@@ -567,6 +573,27 @@ config RECEIVE_CUSTOM_MESSAGE
     default n
     help
         启用接收自定义消息功能，允许设备接收来自服务器的自定义消息（最好通过 MQTT 协议）
+
+config FACE_EMO_ENABLE
+    bool "Enable face feature"
+    depends on BOARD_TYPE_XIANGJIA_CHAT_ZHEN_DIAN_YUAN_ZHI_P4 || BOARD_TYPE_XIANGJIA_CHAT_WAVESHARE_P4
+    default n
+    help
+        启动相加科技仿生机器人表情功能
+
+config ES8388_DEBUG_MODE
+    bool "Enable ES8388 Debug Mode"
+    default n
+    depends on BOARD_TYPE_XIANGJIA_CHAT_ZHEN_DIAN_YUAN_ZHI_P4
+    help
+        启用ES8388调试模式，用于测试和调试ES8388音频编解码器
+
+config USE_EXIO_PA
+    bool "Enable EXIO Power Amplifier"
+    default n
+    depends on BOARD_TYPE_XIANGJIA_CHAT_ZHEN_DIAN_YUAN_ZHI_P4
+    help
+        启用EXIO功放模块以使能板载音频输出功率
 
 choice I2S_TYPE_TAIJIPI_S3
     depends on BOARD_TYPE_ESP32S3_Taiji_Pi

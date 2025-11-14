@@ -19,13 +19,15 @@
 #include "esp_lcd_touch_gt911.h"
 #define TAG "WaveshareEsp32p44b"
 
-class WaveshareEsp32p44b : public WifiBoard {
+class WaveshareEsp32p44b : public WifiBoard
+{
 private:
     i2c_master_bus_handle_t i2c_bus_;
     Button boot_button_;
     LcdDisplay *display_;
 
-    void InitializeCodecI2c() {
+    void InitializeCodecI2c()
+    {
         // Initialize I2C peripheral
         i2c_master_bus_config_t i2c_bus_cfg = {
             .i2c_port = I2C_NUM_1,
@@ -42,7 +44,8 @@ private:
         ESP_ERROR_CHECK(i2c_new_master_bus(&i2c_bus_cfg, &i2c_bus_));
     }
 
-    static esp_err_t bsp_enable_dsi_phy_power(void) {
+    static esp_err_t bsp_enable_dsi_phy_power(void)
+    {
 #if MIPI_DSI_PHY_PWR_LDO_CHAN > 0
         // Turn on the power for MIPI DSI PHY, so it can go from "No Power" state to "Shutdown" state
         static esp_ldo_channel_handle_t phy_pwr_chan = NULL;
@@ -57,7 +60,8 @@ private:
         return ESP_OK;
     }
 
-    void InitializeLCD() {
+    void InitializeLCD()
+    {
         bsp_enable_dsi_phy_power();
         esp_lcd_panel_io_handle_t io = NULL;
         esp_lcd_panel_handle_t disp_panel = NULL;
@@ -112,7 +116,7 @@ private:
         esp_lcd_panel_init(disp_panel);
 
         display_ = new MipiLcdDisplay(io, disp_panel, DISPLAY_WIDTH, DISPLAY_HEIGHT,
-                                       DISPLAY_OFFSET_X, DISPLAY_OFFSET_Y, DISPLAY_MIRROR_X, DISPLAY_MIRROR_Y, DISPLAY_SWAP_XY);
+                                      DISPLAY_OFFSET_X, DISPLAY_OFFSET_Y, DISPLAY_MIRROR_X, DISPLAY_MIRROR_Y, DISPLAY_SWAP_XY);
     }
     void InitializeTouch()
     {
@@ -145,8 +149,10 @@ private:
         lvgl_port_add_touch(&touch_cfg);
         ESP_LOGI(TAG, "Touch panel initialized successfully");
     }
-    void InitializeButtons() {
-        boot_button_.OnClick([this]() {
+    void InitializeButtons()
+    {
+        boot_button_.OnClick([this]()
+                             {
             auto& app = Application::GetInstance();
             if (app.GetDeviceState() == kDeviceStateStarting && !WifiStation::GetInstance().IsConnected()) {
                 ResetWifiConfiguration();
@@ -155,8 +161,8 @@ private:
     }
 
 public:
-    WaveshareEsp32p44b() :
-        boot_button_(BOOT_BUTTON_GPIO) {
+    WaveshareEsp32p44b() : boot_button_(BOOT_BUTTON_GPIO)
+    {
         InitializeCodecI2c();
         InitializeLCD();
         InitializeTouch();
@@ -164,32 +170,34 @@ public:
         GetBacklight()->RestoreBrightness();
     }
 
-    virtual AudioCodec* GetAudioCodec() override {
+    virtual AudioCodec *GetAudioCodec() override
+    {
         static BoxAudioCodec audio_codec(
-            i2c_bus_, 
-            AUDIO_INPUT_SAMPLE_RATE, 
+            i2c_bus_,
+            AUDIO_INPUT_SAMPLE_RATE,
             AUDIO_OUTPUT_SAMPLE_RATE,
-            AUDIO_I2S_GPIO_MCLK, 
-            AUDIO_I2S_GPIO_BCLK, 
-            AUDIO_I2S_GPIO_WS, 
-            AUDIO_I2S_GPIO_DOUT, 
+            AUDIO_I2S_GPIO_MCLK,
+            AUDIO_I2S_GPIO_BCLK,
+            AUDIO_I2S_GPIO_WS,
+            AUDIO_I2S_GPIO_DOUT,
             AUDIO_I2S_GPIO_DIN,
-            AUDIO_CODEC_PA_PIN, 
-            AUDIO_CODEC_ES8311_ADDR, 
-            AUDIO_CODEC_ES7210_ADDR, 
+            AUDIO_CODEC_PA_PIN,
+            AUDIO_CODEC_ES8311_ADDR,
+            AUDIO_CODEC_ES7210_ADDR,
             AUDIO_INPUT_REFERENCE);
         return &audio_codec;
     }
 
-    virtual Display *GetDisplay() override {
+    virtual Display *GetDisplay() override
+    {
         return display_;
     }
 
-    virtual Backlight* GetBacklight() override {
+    virtual Backlight *GetBacklight() override
+    {
         static PwmBacklight backlight(DISPLAY_BACKLIGHT_PIN, DISPLAY_BACKLIGHT_OUTPUT_INVERT);
         return &backlight;
     }
-
 };
 
 DECLARE_BOARD(WaveshareEsp32p44b);

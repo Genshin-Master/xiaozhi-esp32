@@ -10,12 +10,12 @@
 #include <mutex>
 #include <deque>
 #include <memory>
+#include <atomic>
 
 #include "protocol.h"
 #include "ota.h"
 #include "audio_service.h"
 #include "device_state_event.h"
-
 
 #define MAIN_EVENT_SCHEDULE (1 << 0)
 #define MAIN_EVENT_SEND_AUDIO (1 << 1)
@@ -25,22 +25,27 @@
 #define MAIN_EVENT_CHECK_NEW_VERSION_DONE (1 << 5)
 #define MAIN_EVENT_CLOCK_TICK (1 << 6)
 
+// Face emotion update block window (milliseconds)
+#define EMOTION_UPDATE_BLOCK_MS 4000
 
-enum AecMode {
+enum AecMode
+{
     kAecOff,
     kAecOnDeviceSide,
     kAecOnServerSide,
 };
 
-class Application {
+class Application
+{
 public:
-    static Application& GetInstance() {
+    static Application &GetInstance()
+    {
         static Application instance;
         return instance;
     }
     // 删除拷贝构造函数和赋值运算符
-    Application(const Application&) = delete;
-    Application& operator=(const Application&) = delete;
+    Application(const Application &) = delete;
+    Application &operator=(const Application &) = delete;
 
     void Start();
     void MainEventLoop();
@@ -48,21 +53,25 @@ public:
     bool IsVoiceDetected() const { return audio_service_.IsVoiceDetected(); }
     void Schedule(std::function<void()> callback);
     void SetDeviceState(DeviceState state);
-    void Alert(const char* status, const char* message, const char* emotion = "", const std::string_view& sound = "");
+    void Alert(const char *status, const char *message, const char *emotion = "", const std::string_view &sound = "");
     void DismissAlert();
     void AbortSpeaking(AbortReason reason);
     void ToggleChatState();
     void StartListening();
     void StopListening();
     void Reboot();
-    void WakeWordInvoke(const std::string& wake_word);
-    bool UpgradeFirmware(Ota& ota, const std::string& url = "");
+    void WakeWordInvoke(const std::string &wake_word);
+    bool UpgradeFirmware(Ota &ota, const std::string &url = "");
     bool CanEnterSleepMode();
-    void SendMcpMessage(const std::string& payload);
+    void SendMcpMessage(const std::string &payload);
     void SetAecMode(AecMode mode);
     AecMode GetAecMode() const { return aec_mode_; }
-    void PlaySound(const std::string_view& sound);
-    AudioService& GetAudioService() { return audio_service_; }
+    void PlaySound(const std::string_view &sound);
+    void PlaySound(const char *filename);
+    void WaitForLastSoundFinished();
+    AudioService &GetAudioService() { return audio_service_; }
+    // Block LLM-driven emotion updates for a period (milliseconds)
+    void BlockEmotionUpdate(uint32_t ms = EMOTION_UPDATE_BLOCK_MS);
 
 private:
     Application();
@@ -84,22 +93,27 @@ private:
     int clock_ticks_ = 0;
     TaskHandle_t check_new_version_task_handle_ = nullptr;
     TaskHandle_t main_event_loop_task_handle_ = nullptr;
+    // 屏蔽情感更新标志（跨线程访问，使用原子类型）
+    std::atomic<bool> update_emotion_{false};
+    esp_timer_handle_t emotion_update_timer_handle_ = nullptr;
 
     void OnWakeWordDetected();
-    void CheckNewVersion(Ota& ota);
+    void CheckNewVersion(Ota &ota);
     void CheckAssetsVersion();
-    void ShowActivationCode(const std::string& code, const std::string& message);
+    void ShowActivationCode(const std::string &code, const std::string &message);
     void SetListeningMode(ListeningMode mode);
 };
 
-
-class TaskPriorityReset {
+class TaskPriorityReset
+{
 public:
-    TaskPriorityReset(BaseType_t priority) {
+    TaskPriorityReset(BaseType_t priority)
+    {
         original_priority_ = uxTaskPriorityGet(NULL);
         vTaskPrioritySet(NULL, priority);
     }
-    ~TaskPriorityReset() {
+    ~TaskPriorityReset()
+    {
         vTaskPrioritySet(NULL, original_priority_);
     }
 
