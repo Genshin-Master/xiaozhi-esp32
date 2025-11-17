@@ -174,7 +174,7 @@ void McpServer::AddCommonTools()
                     throw std::runtime_error("shape_id out of range (0-6)");
                 }
                 Application::GetInstance().BlockEmotionUpdate(EMOTION_UPDATE_BLOCK_MS);
-                FaceEmo::setMouthShape(static_cast<Mouse_Shape_e>(sid));
+                FaceEmo::setMouthShape(static_cast<Mouth_Shape_e>(sid));
                 return "Mouth shape set (0-6, large→small). Avoid speech or return text to maintain the lip pose.";
             });
 

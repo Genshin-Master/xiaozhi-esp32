@@ -10,29 +10,29 @@
 
 #define TAG "APP_Face_Map"
 
-static void statistics_report(FaceMap &face_map, Mouse_Shape_e shape)
+static void statistics_report(FaceMap &face_map, Mouth_Shape_e shape)
 {
     switch (shape)
     {
-    case MOUSE_STATE_A:
+    case MOUTH_STATE_A:
         face_map.shape_a++;
         break;
-    case MOUSE_STATE_O:
+    case MOUTH_STATE_O:
         face_map.shape_o++;
         break;
-    case MOUSE_STATE_E:
+    case MOUTH_STATE_E:
         face_map.shape_e++;
         break;
-    case MOUSE_STATE_I:
+    case MOUTH_STATE_I:
         face_map.shape_i++;
         break;
-    case MOUSE_STATE_U:
+    case MOUTH_STATE_U:
         face_map.shape_u++;
         break;
-    case MOUSE_STATE_V:
+    case MOUTH_STATE_V:
         face_map.shape_v++;
         break;
-    case MOUSE_STATE_OFF:
+    case MOUTH_STATE_OFF:
         face_map.shape_off++;
         break;
     default:
@@ -196,7 +196,7 @@ void FaceMap::resetAccum(bool close_mouth)
     acc_sample_cnt_ = 0;
     if (close_mouth)
     {
-        FaceEmo::setMouthShape(MOUSE_STATE_OFF);
+        FaceEmo::setMouthShape(MOUTH_STATE_OFF);
     }
 }
 
@@ -204,40 +204,40 @@ void FaceMap::mapDBToMouth(float db)
 {
     ESP_LOGD(TAG, "Computed dB: %.2f", db);
     // 简单分级（可调曲线 / 滤波）
-    Mouse_Shape_e shape = MOUSE_STATE_OFF;
+    Mouth_Shape_e shape = MOUTH_STATE_OFF;
     switch (mode_)
     {
     case MAP_MODEL_SPEAK:
         if (db < -25)
-            shape = MOUSE_STATE_OFF;
+            shape = MOUTH_STATE_OFF;
         else if (db < -22)
-            shape = MOUSE_STATE_V;
+            shape = MOUTH_STATE_V;
         else if (db < -19)
-            shape = MOUSE_STATE_U;
+            shape = MOUTH_STATE_U;
         else if (db < -16)
-            shape = MOUSE_STATE_I;
+            shape = MOUTH_STATE_I;
         else if (db < -13)
-            shape = MOUSE_STATE_E;
+            shape = MOUTH_STATE_E;
         else if (db < -10)
-            shape = MOUSE_STATE_O;
+            shape = MOUTH_STATE_O;
         else
-            shape = MOUSE_STATE_A;
+            shape = MOUTH_STATE_A;
         // statistics_report(*this, shape);
         break;
     case MAP_MODEL_WHISTLE:
         if (db < -30)
-            shape = MOUSE_STATE_OFF;
+            shape = MOUTH_STATE_OFF;
         else if (db < -20)
-            shape = MOUSE_STATE_WHISTLE_1;
+            shape = MOUTH_STATE_WHISTLE_1;
         else if (db < -15)
-            shape = MOUSE_STATE_WHISTLE_2;
+            shape = MOUTH_STATE_WHISTLE_2;
         else if (db < -10)
-            shape = MOUSE_STATE_WHISTLE_3;
+            shape = MOUTH_STATE_WHISTLE_3;
         else
-            shape = MOUSE_STATE_WHISTLE_4;
+            shape = MOUTH_STATE_WHISTLE_4;
         break;
     case MAP_MODEL_MUSIC: // 音乐模式不做映射
-        shape = MOUSE_STATE_OFF;
+        shape = MOUTH_STATE_OFF;
 
     default:
         break;

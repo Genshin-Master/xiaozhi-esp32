@@ -16,6 +16,210 @@
 
 #define TAG "APP_Face_Emo"
 
+#if __cplusplus < 201703L
+// C++17 以下：在源文件里定义静态成员
+std::atomic<int> FaceEmo::s_last_category_{APP_EMO_CAT_NEUTRAL};
+#endif
+
+void FaceEmo::setLastCategory(App_Face_Emo_Category_e cat)
+{
+    s_last_category_.store(static_cast<int>(cat), std::memory_order_release);
+}
+
+App_Face_Emo_Category_e FaceEmo::getLastCategory()
+{
+    return static_cast<App_Face_Emo_Category_e>(s_last_category_.load(std::memory_order_acquire));
+}
+
+// 情绪 -> 分类  (只要出现一次即可决定后续说话口型风格)
+static App_Face_Emo_Category_e getEmotionCategory(App_Face_Emo_e emo)
+{
+    switch (emo)
+    {
+    // 积极组
+    case APP_FACE_HAPPY_1:
+    case APP_FACE_HAPPY_2:
+    case APP_FACE_HAPPY_3:
+    case APP_FACE_HAPPY_4:
+    case APP_FACE_HAPPY_5:
+    case APP_FACE_HAPPY_6:
+    case APP_FACE_HAPPY_7:
+    case APP_FACE_FUNNY_1:
+    case APP_FACE_FUNNY_2:
+    case APP_FACE_FUNNY_3:
+    case APP_FACE_FUNNY_4:
+    case APP_FACE_FUNNY_5:
+    case APP_FACE_LAUGHING_1:
+    case APP_FACE_LAUGHING_2:
+    case APP_FACE_LAUGHING_3:
+    case APP_FACE_LAUGHING_4:
+    case APP_FACE_LAUGHING_5:
+    case APP_FACE_LOVING_1:
+    case APP_FACE_LOVING_2:
+    case APP_FACE_LOVING_3:
+    case APP_FACE_LOVING_4:
+    case APP_FACE_LOVING_5:
+    case APP_FACE_WINKING_1:
+    case APP_FACE_WINKING_2:
+    case APP_FACE_WINKING_3:
+    case APP_FACE_WINKING_4:
+    case APP_FACE_WINKING_5:
+    case APP_FACE_COOL_1:
+    case APP_FACE_COOL_2:
+    case APP_FACE_COOL_3:
+    case APP_FACE_COOL_4:
+    case APP_FACE_COOL_5:
+    case APP_FACE_RELAXED_1:
+    case APP_FACE_RELAXED_2:
+    case APP_FACE_RELAXED_3:
+    case APP_FACE_RELAXED_4:
+    case APP_FACE_RELAXED_5:
+    case APP_FACE_DELICIOUS_1:
+    case APP_FACE_DELICIOUS_2:
+    case APP_FACE_DELICIOUS_3:
+    case APP_FACE_DELICIOUS_4:
+    case APP_FACE_DELICIOUS_5:
+    case APP_FACE_KISSY_1:
+    case APP_FACE_KISSY_2:
+    case APP_FACE_KISSY_3:
+    case APP_FACE_KISSY_4:
+    case APP_FACE_KISSY_5:
+    case APP_FACE_CONFIDENT_1:
+    case APP_FACE_CONFIDENT_2:
+    case APP_FACE_CONFIDENT_3:
+    case APP_FACE_CONFIDENT_4:
+    case APP_FACE_CONFIDENT_5:
+    case APP_FACE_SILLY_1:
+    case APP_FACE_SILLY_2:
+    case APP_FACE_SILLY_3:
+    case APP_FACE_SILLY_4:
+    case APP_FACE_SILLY_5:
+    case APP_FACE_HAPPY_FIRST_1:
+    case APP_FACE_HAPPY_FIRST_2:
+    case APP_FACE_HAPPY_FIRST_3:
+    case APP_FACE_HAPPY_FIRST_4:
+    case APP_FACE_HAPPY_FIRST_5:
+    case APP_FACE_HAPPY_FIRST_6:
+    case APP_FACE_HAPPY_FIRST_7:
+    case APP_FACE_FUNNY_FIRST_1:
+    case APP_FACE_FUNNY_FIRST_2:
+    case APP_FACE_FUNNY_FIRST_3:
+    case APP_FACE_FUNNY_FIRST_4:
+    case APP_FACE_FUNNY_FIRST_5:
+    case APP_FACE_LAUGHING_FIRST_1:
+    case APP_FACE_LAUGHING_FIRST_2:
+    case APP_FACE_LAUGHING_FIRST_3:
+    case APP_FACE_LAUGHING_FIRST_4:
+    case APP_FACE_LAUGHING_FIRST_5:
+    case APP_FACE_LOVING_FIRST_1:
+    case APP_FACE_LOVING_FIRST_2:
+    case APP_FACE_LOVING_FIRST_3:
+    case APP_FACE_LOVING_FIRST_4:
+    case APP_FACE_LOVING_FIRST_5:
+    case APP_FACE_WINKING_FIRST_1:
+    case APP_FACE_WINKING_FIRST_2:
+    case APP_FACE_WINKING_FIRST_3:
+    case APP_FACE_WINKING_FIRST_4:
+    case APP_FACE_WINKING_FIRST_5:
+    case APP_FACE_COOL_FIRST_1:
+    case APP_FACE_COOL_FIRST_2:
+    case APP_FACE_COOL_FIRST_3:
+    case APP_FACE_COOL_FIRST_4:
+    case APP_FACE_COOL_FIRST_5:
+    case APP_FACE_RELAXED_FIRST_1:
+    case APP_FACE_RELAXED_FIRST_2:
+    case APP_FACE_RELAXED_FIRST_3:
+    case APP_FACE_RELAXED_FIRST_4:
+    case APP_FACE_RELAXED_FIRST_5:
+    case APP_FACE_DELICIOUS_FIRST_1:
+    case APP_FACE_DELICIOUS_FIRST_2:
+    case APP_FACE_DELICIOUS_FIRST_3:
+    case APP_FACE_DELICIOUS_FIRST_4:
+    case APP_FACE_DELICIOUS_FIRST_5:
+    case APP_FACE_KISSY_FIRST_1:
+    case APP_FACE_KISSY_FIRST_2:
+    case APP_FACE_KISSY_FIRST_3:
+    case APP_FACE_KISSY_FIRST_4:
+    case APP_FACE_KISSY_FIRST_5:
+    case APP_FACE_CONFIDENT_FIRST_1:
+    case APP_FACE_CONFIDENT_FIRST_2:
+    case APP_FACE_CONFIDENT_FIRST_3:
+    case APP_FACE_CONFIDENT_FIRST_4:
+    case APP_FACE_CONFIDENT_FIRST_5:
+    case APP_FACE_SILLY_FIRST_1:
+    case APP_FACE_SILLY_FIRST_2:
+    case APP_FACE_SILLY_FIRST_3:
+    case APP_FACE_SILLY_FIRST_4:
+    case APP_FACE_SILLY_FIRST_5:
+        return APP_EMO_CAT_POSITIVE;
+    // 中性组
+    case APP_FACE_NEUTRAL_1:
+    case APP_FACE_NEUTRAL_2:
+    case APP_FACE_NEUTRAL_3:
+    case APP_FACE_NEUTRAL_4:
+    case APP_FACE_NEUTRAL_5:
+    case APP_FACE_THINKING_1:
+    case APP_FACE_THINKING_2:
+    case APP_FACE_THINKING_3:
+    case APP_FACE_THINKING_4:
+    case APP_FACE_THINKING_5:
+    case APP_FACE_SURPRISE_1:
+    case APP_FACE_SURPRISE_2:
+    case APP_FACE_SURPRISE_3:
+    case APP_FACE_SURPRISE_4:
+    case APP_FACE_SURPRISE_5:
+    case APP_FACE_SHOCKED_1:
+    case APP_FACE_SHOCKED_2:
+    case APP_FACE_SHOCKED_3:
+    case APP_FACE_SHOCKED_4:
+    case APP_FACE_SHOCKED_5:
+    case APP_FACE_CONFUSED_1:
+    case APP_FACE_CONFUSED_2:
+    case APP_FACE_CONFUSED_3:
+    case APP_FACE_CONFUSED_4:
+    case APP_FACE_CONFUSED_5:
+    case APP_FACE_SLEEPY_1:
+    case APP_FACE_SLEEPY_2:
+    case APP_FACE_SLEEPY_3:
+    case APP_FACE_SLEEPY_4:
+    case APP_FACE_SLEEPY_5:
+    case APP_FACE_NEUTRAL_FIRST_1:
+    case APP_FACE_NEUTRAL_FIRST_2:
+    case APP_FACE_NEUTRAL_FIRST_3:
+    case APP_FACE_NEUTRAL_FIRST_4:
+    case APP_FACE_NEUTRAL_FIRST_5:
+    case APP_FACE_THINKING_FIRST_1:
+    case APP_FACE_THINKING_FIRST_2:
+    case APP_FACE_THINKING_FIRST_3:
+    case APP_FACE_THINKING_FIRST_4:
+    case APP_FACE_THINKING_FIRST_5:
+    case APP_FACE_SURPRISE_FIRST_1:
+    case APP_FACE_SURPRISE_FIRST_2:
+    case APP_FACE_SURPRISE_FIRST_3:
+    case APP_FACE_SURPRISE_FIRST_4:
+    case APP_FACE_SURPRISE_FIRST_5:
+    case APP_FACE_SHOCKED_FIRST_1:
+    case APP_FACE_SHOCKED_FIRST_2:
+    case APP_FACE_SHOCKED_FIRST_3:
+    case APP_FACE_SHOCKED_FIRST_4:
+    case APP_FACE_SHOCKED_FIRST_5:
+    case APP_FACE_CONFUSED_FIRST_1:
+    case APP_FACE_CONFUSED_FIRST_2:
+    case APP_FACE_CONFUSED_FIRST_3:
+    case APP_FACE_CONFUSED_FIRST_4:
+    case APP_FACE_CONFUSED_FIRST_5:
+    case APP_FACE_SLEEPY_FIRST_1:
+    case APP_FACE_SLEEPY_FIRST_2:
+    case APP_FACE_SLEEPY_FIRST_3:
+    case APP_FACE_SLEEPY_FIRST_4:
+    case APP_FACE_SLEEPY_FIRST_5:
+        return APP_EMO_CAT_NEUTRAL;
+    // 消极组
+    default:
+        return APP_EMO_CAT_NEGATIVE;
+    }
+}
+
 // 文件内通用校验：允许 -1 作为跳过，其余需在 [0,1]
 static inline bool valid01OrSkip(float v)
 {
@@ -386,6 +590,9 @@ void FaceEmo::displayEmo(App_Face_Emo_e emo)
                                   21, 22, 23, 24, 25, 26, 27, 28, 29, 30};
 
     FaceController::getInstance().setServoPosition(servoid, emoData->positions, 30);
+
+    // 更新最后一次的表情分类
+    FaceEmo::setLastCategory(getEmotionCategory(emo));
 }
 
 // 字符串类别 -> 随机一个该类别的枚举
@@ -520,55 +727,133 @@ void FaceEmo::displayEmoMCP(const uint32_t emo)
     displayEmo(kMap[emo]);
 }
 
-void FaceEmo::setMouthShape(Mouse_Shape_e shape)
+/**
+ * @brief 设置嘴部形状（驱动 16 个嘴部相关舵机）。
+ *
+ * 根据传入的枚举值 @p shape 选择对应的嘴型数据并下发到 FaceController：
+ * 1. 新口型三分类 MOUTH_SPEAK_NEU_/POS_/NEG_1..7：按起始枚举偏移直接索引各自静态数组。
+ * 2. 旧说话口型 MOUTH_STATE_{A,O,E,I,U,V,OFF}：通过最近一次表情分类 (FaceEmo::getLastCategory) 路由到
+ *    正向 / 中性 / 负向集合，使用元音索引 (0..5) 或闭合索引 (6)。
+ * 3. 口哨形态 MOUTH_STATE_WHISTLE_1..4：直接映射到对应的 whistle 形状。
+ *
+ * 未识别的枚举值会记录错误并直接返回，不会改变当前舵机状态。成功时向 FaceController 下发 16 个舵机位置。
+ *
+ * @param shape 嘴型枚举值，详见 Mouth_Shape_e 定义。
+ *
+ * @note routeOldMouth 使用 FaceEmo::getLastCategory() 实现旧口型的情绪风格一致性；调用旧说话口型前
+ *       应确保已通过 displayEmo()/setLastCategory 更新最近的表情分类。
+ * @warning 若从未更新过最后一次表情分类，旧口型路由将默认进入中性集合。
+ * @see FaceEmo::setLastCategory
+ * @see FaceEmo::getLastCategory
+ * @see FaceController::setServoPosition
+ */
+void FaceEmo::setMouthShape(Mouth_Shape_e shape)
 {
-    // 设置嘴型
     const App_Face_Shape_t *shapeData = nullptr;
+
+    // 分类专用数组（索引: 0 A,1 O,2 E,3 I,4 U,5 V, 6 扩展/备用）
+    static const App_Face_Shape_t *const kNeutralShapes[] = {
+        &mouth_shape_neu_1, &mouth_shape_neu_2, &mouth_shape_neu_3, &mouth_shape_neu_4, &mouth_shape_neu_5, &mouth_shape_neu_6, &mouth_shape_neu_7};
+    static const App_Face_Shape_t *const kPositiveShapes[] = {
+        &mouth_shape_pos_1, &mouth_shape_pos_2, &mouth_shape_pos_3, &mouth_shape_pos_4, &mouth_shape_pos_5, &mouth_shape_pos_6, &mouth_shape_pos_7};
+    static const App_Face_Shape_t *const kNegativeShapes[] = {
+        &mouth_shape_neg_1, &mouth_shape_neg_2, &mouth_shape_neg_3, &mouth_shape_neg_4, &mouth_shape_neg_5, &mouth_shape_neg_6, &mouth_shape_neg_7};
+
+    auto routeOldMouth = [&](int vowelIndex) -> const App_Face_Shape_t *
+    {
+        // 依据最近一次表情分类选择对应集合
+        switch (FaceEmo::getLastCategory())
+        {
+        case APP_EMO_CAT_POSITIVE:
+            return kPositiveShapes[(vowelIndex < 7) ? vowelIndex : 0];
+        case APP_EMO_CAT_NEUTRAL:
+            return kNeutralShapes[(vowelIndex < 7) ? vowelIndex : 0];
+        case APP_EMO_CAT_NEGATIVE:
+        default:
+            return kNegativeShapes[(vowelIndex < 7) ? vowelIndex : 0];
+        }
+    };
 
     switch (shape)
     {
-    case MOUSE_STATE_OFF:
-        shapeData = &mouse_shape_off;
+    // 新三分类直接映射
+    case MOUTH_SPEAK_NEU_1:
+    case MOUTH_SPEAK_NEU_2:
+    case MOUTH_SPEAK_NEU_3:
+    case MOUTH_SPEAK_NEU_4:
+    case MOUTH_SPEAK_NEU_5:
+    case MOUTH_SPEAK_NEU_6:
+    case MOUTH_SPEAK_NEU_7:
+        shapeData = kNeutralShapes[shape - MOUTH_SPEAK_NEU_1];
         break;
-    case MOUSE_STATE_A:
-        shapeData = &mouse_shape_a;
+    case MOUTH_SPEAK_POS_1:
+    case MOUTH_SPEAK_POS_2:
+    case MOUTH_SPEAK_POS_3:
+    case MOUTH_SPEAK_POS_4:
+    case MOUTH_SPEAK_POS_5:
+    case MOUTH_SPEAK_POS_6:
+    case MOUTH_SPEAK_POS_7:
+        shapeData = kPositiveShapes[shape - MOUTH_SPEAK_POS_1];
         break;
-    case MOUSE_STATE_O:
-        shapeData = &mouse_shape_o;
+    case MOUTH_SPEAK_NEG_1:
+    case MOUTH_SPEAK_NEG_2:
+    case MOUTH_SPEAK_NEG_3:
+    case MOUTH_SPEAK_NEG_4:
+    case MOUTH_SPEAK_NEG_5:
+    case MOUTH_SPEAK_NEG_6:
+    case MOUTH_SPEAK_NEG_7:
+        shapeData = kNegativeShapes[shape - MOUTH_SPEAK_NEG_1];
         break;
-    case MOUSE_STATE_E:
-        shapeData = &mouse_shape_e;
+
+    // 旧说话口型，按最近情绪分类路由
+    case MOUTH_STATE_A:
+        shapeData = routeOldMouth(0); // A
         break;
-    case MOUSE_STATE_I:
-        shapeData = &mouse_shape_i;
+    case MOUTH_STATE_O:
+        shapeData = routeOldMouth(1); // O
         break;
-    case MOUSE_STATE_U:
-        shapeData = &mouse_shape_u;
+    case MOUTH_STATE_E:
+        shapeData = routeOldMouth(2); // E
         break;
-    case MOUSE_STATE_V:
-        shapeData = &mouse_shape_v;
+    case MOUTH_STATE_I:
+        shapeData = routeOldMouth(3); // I
         break;
-    case MOUSE_STATE_WHISTLE_1:
-        shapeData = &mouse_shape_whistle_1;
+    case MOUTH_STATE_U:
+        shapeData = routeOldMouth(4); // U
         break;
-    case MOUSE_STATE_WHISTLE_2:
-        shapeData = &mouse_shape_whistle_2;
+    case MOUTH_STATE_V:
+        shapeData = routeOldMouth(5); // V / F 类似唇齿音
         break;
-    case MOUSE_STATE_WHISTLE_3:
-        shapeData = &mouse_shape_whistle_3;
+    case MOUTH_STATE_OFF:
+        // 关闭/静默状态也按情绪分类选择第7号(索引6)闭合形态，避免风格跳变
+        shapeData = routeOldMouth(6);
         break;
-    case MOUSE_STATE_WHISTLE_4:
-        shapeData = &mouse_shape_whistle_4;
+    // 口哨保持原实现
+    case MOUTH_STATE_WHISTLE_1:
+        shapeData = &mouth_shape_whistle_1;
+        break;
+    case MOUTH_STATE_WHISTLE_2:
+        shapeData = &mouth_shape_whistle_2;
+        break;
+    case MOUTH_STATE_WHISTLE_3:
+        shapeData = &mouth_shape_whistle_3;
+        break;
+    case MOUTH_STATE_WHISTLE_4:
+        shapeData = &mouth_shape_whistle_4;
         break;
     default:
         ESP_LOGE(TAG, "Unknown mouth shape type: %d", shape);
-        return; // 无效的嘴型类型
+        return;
     }
 
-    // 设置舵机位置
+    if (!shapeData)
+    {
+        ESP_LOGE(TAG, "Null mouth shape after routing");
+        return;
+    }
+
     static uint8_t servoid[16] = {15, 16, 17, 18, 19, 20, 21, 22, 23, 24,
                                   25, 26, 27, 28, 29, 30};
-
     FaceController::getInstance().setServoPosition(servoid, shapeData->positions, 16);
 }
 

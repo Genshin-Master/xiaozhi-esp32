@@ -155,13 +155,13 @@ def generate_c_file_by_template(xls_path, output_path):
                 # 依次处理每一列（嘴型）
                 for col_idx in range(1, len(headers)):
                     col_name = headers[col_idx]
-                    # 枚举量依次为Mouse_Shape_e定义顺序
-                    enum_names = ["MOUSE_STATE_A", "MOUSE_STATE_O", "MOUSE_STATE_E", "MOUSE_STATE_I", "MOUSE_STATE_U", "MOUSE_STATE_V", "MOUSE_STATE_OFF"]
+                    # 枚举量依次为Mouth_Shape_e定义顺序
+                    enum_names = ["MOUTH_STATE_A", "MOUTH_STATE_O", "MOUTH_STATE_E", "MOUTH_STATE_I", "MOUTH_STATE_U", "MOUTH_STATE_V", "MOUTH_STATE_OFF"]
                     if col_idx-1 < len(enum_names):
                         enum_name = enum_names[col_idx-1]
                     else:
-                        enum_name = f"MOUSE_STATE_{col_idx-1}"
-                    struct_name = f"mouse_shape_{col_name.lower()}"
+                        enum_name = f"MOUTH_STATE_{col_idx-1}"
+                    struct_name = f"mouth_shape_{col_name.lower()}"
                     f.write(f"// 嘴型: {col_name}\n")
                     f.write(f"const App_Face_Shape_t {struct_name} = {{{enum_name}, {{")
                     arr = []

@@ -4,7 +4,16 @@
 #include <stdint.h>
 #include <string>
 #include <string_view>
+#include <atomic>
 #include "APP_Face_Data.h"
+
+// 三类情绪分类枚举（供嘴型路由使用）
+typedef enum
+{
+    APP_EMO_CAT_POSITIVE = 0,
+    APP_EMO_CAT_NEUTRAL,
+    APP_EMO_CAT_NEGATIVE
+} App_Face_Emo_Category_e;
 
 class FaceEmo
 {
@@ -17,7 +26,7 @@ public:
     static void displayEmo(const std::string &category);
     static void displayEmoMCP(const uint32_t emo);
     // void displayEmo(std::string_view category);
-    static void setMouthShape(Mouse_Shape_e shape);
+    static void setMouthShape(Mouth_Shape_e shape);
     static void setEyeOpen(float left, float right);
     static void setEyePosition(float xLeft, float yLeft, float xRight, float yRight);
     static void setEyePosition(float modulus, float angle);
@@ -28,6 +37,17 @@ public:
     static void MoveMouthCorner(uint8_t style);
     static void resetAll();
     static void resetAllAsync();
+
+    // 分类状态访问（多线程安全）
+    static void setLastCategory(App_Face_Emo_Category_e cat);
+    static App_Face_Emo_Category_e getLastCategory();
+
+private:
+#if __cplusplus >= 201703L
+    inline static std::atomic<int> s_last_category_{APP_EMO_CAT_NEUTRAL};
+#else
+    static std::atomic<int> s_last_category_; // 存储 App_Face_Emo_Category_e
+#endif
 };
 
 #endif /* __APP_FACE_EMO_H__ */

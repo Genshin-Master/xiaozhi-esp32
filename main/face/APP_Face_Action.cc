@@ -531,7 +531,7 @@ void FaceAction::idleTaskInit()
     idleTaskRegister([]()
                      {
         SET_ALL_SERVO_SLOW(500); 
-        FaceEmo::setMouthShape(MOUSE_STATE_OFF); 
+        FaceEmo::setMouthShape(MOUTH_STATE_OFF); 
         SET_ALL_SERVO_NORMAL(); },
                      1000);
 
@@ -564,7 +564,7 @@ void FaceAction::idleTaskInit()
     idleTaskRegister([]()
                      {
         SET_ALL_SERVO_SLOW(600); 
-        FaceEmo::setMouthShape(MOUSE_STATE_OFF); 
+        FaceEmo::setMouthShape(MOUTH_STATE_OFF); 
         SET_ALL_SERVO_NORMAL(); },
                      1000);
 
@@ -625,7 +625,7 @@ void FaceAction::idleTaskInit()
     idleTaskRegister([]()
                      {
                          SET_ALL_SERVO_SLOW(600);
-                         FaceEmo::setMouthShape(MOUSE_STATE_OFF);
+                         FaceEmo::setMouthShape(MOUTH_STATE_OFF);
                          FaceEmo::setEyeOpen(0.9, 0.8);
                          SET_ALL_SERVO_NORMAL();
                          // 睁眼
@@ -638,12 +638,12 @@ void FaceAction::idleTaskInit()
                          FaceEmo::PickEyebrow(2);
                          FaceEmo::setEyebrowPosition(0.4f, 0.4f, 0.4f, 0.4f);
                          // FaceEmo::displayEmo(APP_FACE_KISSY_3);
-                         // FaceEmo::setMouthShape(MOUSE_STATE_OFF);
+                         // FaceEmo::setMouthShape(MOUTH_STATE_OFF);
                          vTaskDelay(pdMS_TO_TICKS(500)); // 延时0.5s
                          FaceEmo::PickEyebrow(2);
                          FaceEmo::setEyebrowPosition(0.5f, 0.5f, 0.5f, 0.5f);
                          // FaceEmo::displayEmo(APP_FACE_KISSY_3);
-                         // FaceEmo::setMouthShape(MOUSE_STATE_OFF);
+                         // FaceEmo::setMouthShape(MOUTH_STATE_OFF);
                          vTaskDelay(pdMS_TO_TICKS(1000)); // 延时1s
                          SET_ALL_SERVO_SLOW(500);
                          FaceEmo::displayEmo(APP_FACE_NEUTRAL_3);
@@ -663,7 +663,7 @@ void FaceAction::idleTaskInit()
     idleTaskRegister([]()
                      { 
         SET_ALL_SERVO_SLOW(700); 
-        FaceEmo::setMouthShape(MOUSE_STATE_OFF); 
+        FaceEmo::setMouthShape(MOUTH_STATE_OFF); 
         SET_ALL_SERVO_NORMAL(); },
                      1000);
 
@@ -725,7 +725,7 @@ void FaceAction::idleTaskInit()
     idleTaskRegister([]()
                      { 
         SET_ALL_SERVO_SLOW(600); 
-        FaceEmo::setMouthShape(MOUSE_STATE_OFF); 
+        FaceEmo::setMouthShape(MOUTH_STATE_OFF); 
         SET_ALL_SERVO_NORMAL(); },
                      2000);
     // 双嘴角上扬
@@ -738,14 +738,14 @@ void FaceAction::idleTaskInit()
         vTaskDelay(pdMS_TO_TICKS(1000));
         //恢复嘴角
         FaceEmo::displayEmo(APP_FACE_LAUGHING_1);
-        FaceEmo::setMouthShape(MOUSE_STATE_OFF); 
+        FaceEmo::setMouthShape(MOUTH_STATE_OFF); 
         SET_ALL_SERVO_NORMAL();
 
         vTaskDelay(pdMS_TO_TICKS(1000));//延时1s
 
         SET_ALL_SERVO_SLOW(500);
         FaceEmo::displayEmo(APP_FACE_NEUTRAL_2);
-        FaceEmo::setMouthShape(MOUSE_STATE_OFF); 
+        FaceEmo::setMouthShape(MOUTH_STATE_OFF); 
         SET_ALL_SERVO_NORMAL(); },
                      3000);
 
@@ -762,7 +762,7 @@ void FaceAction::idleTaskInit()
     idleTaskRegister([]()
                      { 
         SET_ALL_SERVO_SLOW(600); 
-        FaceEmo::setMouthShape(MOUSE_STATE_OFF); 
+        FaceEmo::setMouthShape(MOUTH_STATE_OFF); 
         SET_ALL_SERVO_NORMAL(); },
                      1000);
 
@@ -774,7 +774,7 @@ void FaceAction::idleTaskInit()
         vTaskDelay(pdMS_TO_TICKS(1000));
         SET_ALL_SERVO_SLOW(500);
         FaceEmo::displayEmo(APP_FACE_NEUTRAL_1);
-        FaceEmo::setMouthShape(MOUSE_STATE_OFF);
+        FaceEmo::setMouthShape(MOUTH_STATE_OFF);
         SET_ALL_SERVO_NORMAL();
     },
                      3000);
@@ -1204,7 +1204,7 @@ void FaceAction::idleTaskInit()
     idleTaskRegister([]()
                      {
         SET_ALL_SERVO_SLOW(500);
-        FaceEmo::setMouthShape(MOUSE_STATE_OFF);
+        FaceEmo::setMouthShape(MOUTH_STATE_OFF);
         SET_ALL_SERVO_NORMAL(); },
                      1000);
     // 双挑眉
@@ -1213,12 +1213,12 @@ void FaceAction::idleTaskInit()
         FaceEmo::PickEyebrow(0);
         FaceEmo::setEyebrowPosition(0.5f, 0.5f, 0.5f, 0.5f);
         //FaceEmo::displayEmo(APP_FACE_FUNNY_4);
-        //FaceEmo::setMouthShape(MOUSE_STATE_OFF);
+        //FaceEmo::setMouthShape(MOUTH_STATE_OFF);
         vTaskDelay(pdMS_TO_TICKS(500));//延时0.5s
         FaceEmo::PickEyebrow(0);
         FaceEmo::setEyebrowPosition(0.5f, 0.5f, 0.5f, 0.5f);
         //FaceEmo::displayEmo(APP_FACE_FUNNY_4);
-        //FaceEmo::setMouthShape(MOUSE_STATE_OFF);
+        //FaceEmo::setMouthShape(MOUTH_STATE_OFF);
         vTaskDelay(pdMS_TO_TICKS(1000));//延时1s
 
         SET_ALL_SERVO_SLOW(500);
@@ -1237,7 +1237,7 @@ void FaceAction::idleTaskInit()
     idleTaskRegister([]()
                      {
         SET_ALL_SERVO_SLOW(600);
-        FaceEmo::setMouthShape(MOUSE_STATE_OFF);
+        FaceEmo::setMouthShape(MOUTH_STATE_OFF);
         SET_ALL_SERVO_NORMAL(); },
                      1000);
     // 嘴角下扬
@@ -1320,7 +1320,7 @@ void FaceAction::idleTaskInit()
     idleTaskRegister([]()
                      {
         SET_ALL_SERVO_SLOW(600);
-        FaceEmo::setMouthShape(MOUSE_STATE_OFF);
+        FaceEmo::setMouthShape(MOUTH_STATE_OFF);
         SET_ALL_SERVO_NORMAL(); },
                      1000);
 
@@ -1366,7 +1366,7 @@ void FaceAction::idleTaskInit()
     idleTaskRegister([]()
                      {
         SET_ALL_SERVO_SLOW(500);
-        FaceEmo::setMouthShape(MOUSE_STATE_OFF);
+        FaceEmo::setMouthShape(MOUTH_STATE_OFF);
         SET_ALL_SERVO_NORMAL(); },
                      1000);
     // 睁眼
@@ -1432,7 +1432,7 @@ void FaceAction::idleTaskInit()
     idleTaskRegister([]()
                      {
         SET_ALL_SERVO_SLOW(500);
-        FaceEmo::setMouthShape(MOUSE_STATE_OFF);
+        FaceEmo::setMouthShape(MOUTH_STATE_OFF);
         SET_ALL_SERVO_NORMAL(); },
                      1000);
     // 逆转眼睛
@@ -1466,7 +1466,7 @@ void FaceAction::idleTaskInit()
         FaceController::getInstance().setServoTime(servoIds, times, 4, false);
         SET_ALL_SERVO_SLOW(300);
         FaceEmo::displayEmo(APP_FACE_HAPPY_2);
-        FaceEmo::setMouthShape(MOUSE_STATE_OFF);
+        FaceEmo::setMouthShape(MOUTH_STATE_OFF);
         SET_ALL_SERVO_NORMAL();
         vTaskDelay(pdMS_TO_TICKS(1000)); // 延时1s
         SET_ALL_SERVO_SLOW(300);
@@ -1849,7 +1849,7 @@ void FaceAction::idleTaskInit()
      idleTaskRegister([]()
                       {
          SET_ALL_SERVO_SLOW(500);
-         FaceEmo::setMouthShape(MOUSE_STATE_OFF);
+         FaceEmo::setMouthShape(MOUTH_STATE_OFF);
          SET_ALL_SERVO_NORMAL(); },
                       1000);
 
@@ -1883,7 +1883,7 @@ void FaceAction::idleTaskInit()
      idleTaskRegister([]()
                       {
          SET_ALL_SERVO_SLOW(600);
-         FaceEmo::setMouthShape(MOUSE_STATE_OFF);
+         FaceEmo::setMouthShape(MOUTH_STATE_OFF);
          SET_ALL_SERVO_NORMAL(); },
                       1000);
 
@@ -1939,7 +1939,7 @@ void FaceAction::idleTaskInit()
      idleTaskRegister([]()
                       {
          SET_ALL_SERVO_SLOW(600);
-         FaceEmo::setMouthShape(MOUSE_STATE_OFF);
+         FaceEmo::setMouthShape(MOUTH_STATE_OFF);
          FaceEmo::setEyeOpen(0.9,0.8);
          SET_ALL_SERVO_NORMAL();
          //睁眼
@@ -1953,12 +1953,12 @@ void FaceAction::idleTaskInit()
          FaceEmo::PickEyebrow(2);
          FaceEmo::setEyebrowPosition(0.4f, 0.4f, 0.4f, 0.4f);
          //FaceEmo::displayEmo(APP_FACE_KISSY_3);
-         //FaceEmo::setMouthShape(MOUSE_STATE_OFF);
+         //FaceEmo::setMouthShape(MOUTH_STATE_OFF);
          vTaskDelay(pdMS_TO_TICKS(500));//延时0.5s
          FaceEmo::PickEyebrow(2);
          FaceEmo::setEyebrowPosition(0.5f, 0.5f, 0.5f, 0.5f);
          //FaceEmo::displayEmo(APP_FACE_KISSY_3);
-         //FaceEmo::setMouthShape(MOUSE_STATE_OFF);
+         //FaceEmo::setMouthShape(MOUTH_STATE_OFF);
          vTaskDelay(pdMS_TO_TICKS(1000));//延时1s
          SET_ALL_SERVO_SLOW(500);
          FaceEmo::displayEmo(APP_FACE_NEUTRAL_3);
@@ -1981,7 +1981,7 @@ void FaceAction::idleTaskInit()
      idleTaskRegister([]()
                       {
          SET_ALL_SERVO_SLOW(700);
-         FaceEmo::setMouthShape(MOUSE_STATE_OFF);
+         FaceEmo::setMouthShape(MOUTH_STATE_OFF);
          SET_ALL_SERVO_NORMAL(); },
                       1000);
 
@@ -2043,7 +2043,7 @@ void FaceAction::idleTaskInit()
      idleTaskRegister([]()
                       {
          SET_ALL_SERVO_SLOW(600);
-         FaceEmo::setMouthShape(MOUSE_STATE_OFF);
+         FaceEmo::setMouthShape(MOUTH_STATE_OFF);
          SET_ALL_SERVO_NORMAL(); },
                       2000);
      //双嘴角上扬
@@ -2056,14 +2056,14 @@ void FaceAction::idleTaskInit()
          vTaskDelay(pdMS_TO_TICKS(1000));
          //恢复嘴角
          FaceEmo::displayEmo(APP_FACE_LAUGHING_1);
-         FaceEmo::setMouthShape(MOUSE_STATE_OFF);
+         FaceEmo::setMouthShape(MOUTH_STATE_OFF);
          SET_ALL_SERVO_NORMAL();
 
          vTaskDelay(pdMS_TO_TICKS(1000));//延时1s
 
          SET_ALL_SERVO_SLOW(500);
          FaceEmo::displayEmo(APP_FACE_NEUTRAL_1);
-         FaceEmo::setMouthShape(MOUSE_STATE_OFF);
+         FaceEmo::setMouthShape(MOUTH_STATE_OFF);
          SET_ALL_SERVO_NORMAL();
       },
                       3000);
@@ -2081,7 +2081,7 @@ void FaceAction::idleTaskInit()
      idleTaskRegister([]()
                       {
          SET_ALL_SERVO_SLOW(600);
-         FaceEmo::setMouthShape(MOUSE_STATE_OFF);
+         FaceEmo::setMouthShape(MOUTH_STATE_OFF);
          SET_ALL_SERVO_NORMAL(); },
                       1000);
 
@@ -2093,7 +2093,7 @@ void FaceAction::idleTaskInit()
          vTaskDelay(pdMS_TO_TICKS(1000));
          SET_ALL_SERVO_SLOW(500);
          FaceEmo::displayEmo(APP_FACE_NEUTRAL_1);
-         FaceEmo::setMouthShape(MOUSE_STATE_OFF);
+         FaceEmo::setMouthShape(MOUTH_STATE_OFF);
          SET_ALL_SERVO_NORMAL();
      },
                       3000);
@@ -2522,7 +2522,7 @@ void FaceAction::idleTaskInit()
      //闭嘴
      idleTaskRegister([](){
          SET_ALL_SERVO_SLOW(500);
-         FaceEmo::setMouthShape(MOUSE_STATE_OFF);
+         FaceEmo::setMouthShape(MOUTH_STATE_OFF);
          SET_ALL_SERVO_NORMAL(); },
                       1000);
      //双挑眉
@@ -2530,12 +2530,12 @@ void FaceAction::idleTaskInit()
          FaceEmo::PickEyebrow(0);
          FaceEmo::setEyebrowPosition(0.5f, 0.5f, 0.5f, 0.5f);
          //FaceEmo::displayEmo(APP_FACE_FUNNY_4);
-         //FaceEmo::setMouthShape(MOUSE_STATE_OFF);
+         //FaceEmo::setMouthShape(MOUTH_STATE_OFF);
          vTaskDelay(pdMS_TO_TICKS(500));//延时0.5s
          FaceEmo::PickEyebrow(0);
          FaceEmo::setEyebrowPosition(0.5f, 0.5f, 0.5f, 0.5f);
          //FaceEmo::displayEmo(APP_FACE_FUNNY_4);
-         //FaceEmo::setMouthShape(MOUSE_STATE_OFF);
+         //FaceEmo::setMouthShape(MOUTH_STATE_OFF);
          vTaskDelay(pdMS_TO_TICKS(1000));//延时1s
 
          SET_ALL_SERVO_SLOW(500);
@@ -2553,7 +2553,7 @@ void FaceAction::idleTaskInit()
      //闭嘴
      idleTaskRegister([](){
          SET_ALL_SERVO_SLOW(600);
-         FaceEmo::setMouthShape(MOUSE_STATE_OFF);
+         FaceEmo::setMouthShape(MOUTH_STATE_OFF);
          SET_ALL_SERVO_NORMAL(); },
                       1000);
      //嘴角下扬
@@ -2632,7 +2632,7 @@ void FaceAction::idleTaskInit()
      //闭嘴
      idleTaskRegister([](){
          SET_ALL_SERVO_SLOW(600);
-         FaceEmo::setMouthShape(MOUSE_STATE_OFF);
+         FaceEmo::setMouthShape(MOUTH_STATE_OFF);
          SET_ALL_SERVO_NORMAL(); },
                       1000);
 
@@ -2675,7 +2675,7 @@ void FaceAction::idleTaskInit()
      //闭嘴
      idleTaskRegister([](){
          SET_ALL_SERVO_SLOW(500);
-         FaceEmo::setMouthShape(MOUSE_STATE_OFF);
+         FaceEmo::setMouthShape(MOUTH_STATE_OFF);
          SET_ALL_SERVO_NORMAL(); },
                       1000);
      //睁眼
@@ -2733,7 +2733,7 @@ void FaceAction::idleTaskInit()
       //闭嘴
      idleTaskRegister([](){
          SET_ALL_SERVO_SLOW(500);
-         FaceEmo::setMouthShape(MOUSE_STATE_OFF);
+         FaceEmo::setMouthShape(MOUTH_STATE_OFF);
          SET_ALL_SERVO_NORMAL(); },
                       1000);
      //逆转眼睛
@@ -2767,7 +2767,7 @@ void FaceAction::idleTaskInit()
              FaceController::getInstance().setServoTime(servoIds, times, 4, false);
              SET_ALL_SERVO_SLOW(300);
              FaceEmo::displayEmo(APP_FACE_HAPPY_2);
-             FaceEmo::setMouthShape(MOUSE_STATE_OFF);
+             FaceEmo::setMouthShape(MOUTH_STATE_OFF);
              SET_ALL_SERVO_NORMAL();
              vTaskDelay(pdMS_TO_TICKS(1000));// 延时1s
              SET_ALL_SERVO_SLOW(300);
@@ -3025,14 +3025,14 @@ void FaceAction::Emo_test()
     }
 }
 
-void FaceAction::Mouse_test()
+void FaceAction::Mouth_test()
 {
     // 测试嘴型
-    ESP_LOGI(TAG, "FaceEmo Mouse test running");
+    ESP_LOGI(TAG, "FaceEmo Mouth test running");
 
-    for (size_t i = MOUSE_STATE_A; i <= MOUSE_STATE_WHISTLE_4; ++i)
+    for (size_t i = MOUTH_STATE_A; i <= MOUTH_STATE_WHISTLE_4; ++i)
     {
-        FaceEmo::setMouthShape(static_cast<Mouse_Shape_e>(i));
+        FaceEmo::setMouthShape(static_cast<Mouth_Shape_e>(i));
         vTaskDelay(pdMS_TO_TICKS(2000));
     }
 }
@@ -3079,9 +3079,9 @@ void FaceAction::idleTask()
         // displayEmo(APP_FACE_HAPPY_5);
         // vTaskDelay(pdMS_TO_TICKS(4000));
         // setEyePosition(0.5, 0.5, 0.5, 0.5);
-        // setMouthShape(MOUSE_STATE_A);
+        // setMouthShape(MOUTH_STATE_A);
         // vTaskDelay(pdMS_TO_TICKS(4000));
-        // setMouthShape(MOUSE_STATE_OFF);
+        // setMouthShape(MOUTH_STATE_OFF);
         // vTaskDelay(pdMS_TO_TICKS(2000));
         // displayEmo(APP_FACE_SURPRISE_5);
         // vTaskDelay(pdMS_TO_TICKS(4000));
@@ -3321,7 +3321,7 @@ void feelHappy()
 
     // 嘴闭合
     SET_ALL_SERVO_SLOW(500);
-    FaceEmo::setMouthShape(MOUSE_STATE_OFF);
+    FaceEmo::setMouthShape(MOUTH_STATE_OFF);
     SET_ALL_SERVO_NORMAL();
     vTaskDelay(pdMS_TO_TICKS(2000));
 
@@ -3472,7 +3472,7 @@ void bewilderment()
     vTaskDelay(pdMS_TO_TICKS(2000));
 
     // //口型-whistle-01
-    // FaceEmo::setMouthShape(MOUSE_STATE_WHISTLE_1);
+    // FaceEmo::setMouthShape(MOUTH_STATE_WHISTLE_1);
     // vTaskDelay(pdMS_TO_TICKS(2000));
 
     // confused-01
@@ -3533,7 +3533,7 @@ void bewilderment()
 
     // 嘴闭合
     SET_ALL_SERVO_SLOW(500);
-    FaceEmo::setMouthShape(MOUSE_STATE_OFF);
+    FaceEmo::setMouthShape(MOUTH_STATE_OFF);
     SET_ALL_SERVO_NORMAL();
     vTaskDelay(pdMS_TO_TICKS(2000));
 
@@ -3565,7 +3565,7 @@ void feelNaughty()
 
     // 口型-off
     SET_ALL_SERVO_SLOW(500);
-    FaceEmo::setMouthShape(MOUSE_STATE_OFF);
+    FaceEmo::setMouthShape(MOUTH_STATE_OFF);
     SET_ALL_SERVO_NORMAL();
     vTaskDelay(pdMS_TO_TICKS(2000));
 
@@ -3654,7 +3654,7 @@ void feelNaughty()
 
     // 嘴闭合
     SET_ALL_SERVO_SLOW(1000);
-    FaceEmo::setMouthShape(MOUSE_STATE_OFF);
+    FaceEmo::setMouthShape(MOUTH_STATE_OFF);
     SET_ALL_SERVO_NORMAL();
     vTaskDelay(pdMS_TO_TICKS(2000));
 
@@ -3709,7 +3709,7 @@ void sadness()
 
     // 口型-u
     SET_ALL_SERVO_SLOW(500);
-    FaceEmo::setMouthShape(MOUSE_STATE_U);
+    FaceEmo::setMouthShape(MOUTH_STATE_U);
     SET_ALL_SERVO_NORMAL();
     vTaskDelay(pdMS_TO_TICKS(2000));
 
@@ -3729,7 +3729,7 @@ void sadness()
 
     // 口型-off
     SET_ALL_SERVO_SLOW(500);
-    FaceEmo::setMouthShape(MOUSE_STATE_OFF);
+    FaceEmo::setMouthShape(MOUTH_STATE_OFF);
     SET_ALL_SERVO_NORMAL();
     vTaskDelay(pdMS_TO_TICKS(2000));
 
@@ -3775,7 +3775,7 @@ void sadness()
 
     // 口型-v
     SET_ALL_SERVO_SLOW(500);
-    FaceEmo::setMouthShape(MOUSE_STATE_V);
+    FaceEmo::setMouthShape(MOUTH_STATE_V);
     SET_ALL_SERVO_NORMAL();
     vTaskDelay(pdMS_TO_TICKS(2000));
 
@@ -3898,7 +3898,7 @@ void indignation()
 
     // 口型-e
     SET_ALL_SERVO_SLOW(500);
-    FaceEmo::setMouthShape(MOUSE_STATE_E);
+    FaceEmo::setMouthShape(MOUTH_STATE_E);
     SET_ALL_SERVO_NORMAL();
     vTaskDelay(pdMS_TO_TICKS(2000));
 
@@ -4050,7 +4050,7 @@ void LiveHarmonyNature()
 
     // 嘴闭合
     SET_ALL_SERVO_SLOW(500);
-    FaceEmo::setMouthShape(MOUSE_STATE_OFF);
+    FaceEmo::setMouthShape(MOUTH_STATE_OFF);
     SET_ALL_SERVO_NORMAL();
     vTaskDelay(pdMS_TO_TICKS(2000));
 

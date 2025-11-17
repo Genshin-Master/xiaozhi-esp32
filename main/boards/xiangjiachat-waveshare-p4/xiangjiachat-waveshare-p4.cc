@@ -572,17 +572,13 @@ private:
                 ESP_LOGE(TAG, "FaceProtocol not initialized, cannot send test frame");
                 return;
             }
-            static uint32_t seq = 0;
-            std::vector<uint8_t> params;
-            // 放入一个简短标识字符串
-            const char *msg = "BTN-TEST";
-            params.insert(params.end(), msg, msg + strlen(msg));
-            // 追加自增序号（大端）
-            uint32_t s = seq++;
-            params.push_back((uint8_t)((s >> 24) & 0xFF));
-            params.push_back((uint8_t)((s >> 16) & 0xFF));
-            params.push_back((uint8_t)((s >> 8) & 0xFF));
-            params.push_back((uint8_t)(s & 0xFF));
+            int a = 100;
+            int b = 50;
+            std::vector<uint8_t> params = { static_cast<uint8_t>((a >> 24) & 0xFF), static_cast<uint8_t>((a >> 16) & 0xFF),
+                                            static_cast<uint8_t>((a >> 8) & 0xFF),  static_cast<uint8_t>(a & 0xFF),
+                                            static_cast<uint8_t>((b >> 24) & 0xFF), static_cast<uint8_t>((b >> 16) & 0xFF),
+                                            static_cast<uint8_t>((b >> 8) & 0xFF),  static_cast<uint8_t>(b & 0xFF) };
+
 
             bool ok = face_protocol_->send(0x07, params);
             ESP_LOGI(TAG, "BOOT pressed: send type=0x07 %s, rtt=%lld us",

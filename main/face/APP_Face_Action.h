@@ -8,9 +8,8 @@
 #include <deque>
 #include <mutex>
 
-
 // 定义函数指针类型
-using ActionFunc = void(*)();
+using ActionFunc = void (*)();
 
 extern const ActionFunc actionFuncs[];
 enum ActionTask_e
@@ -30,7 +29,7 @@ enum ActionTask_e
     LIVE_WHISTLE,         // 直播吹口哨
     LIVE_HAPPY_ANGRY_SAD, // 直播喜怒哀乐
     LIVE_FUNNY_STRANGE,   // 直播古灵精怪
-    LIVE_CRY ,             // 直播哭
+    LIVE_CRY,             // 直播哭
 
     TASK_INDEX_MAX
 };
@@ -68,7 +67,7 @@ private:
 
     void idleTask();
     void Emo_test();
-    void Mouse_test();
+    void Mouth_test();
     void stateMachine();
     void idleTaskInit();
     void listenTaskInit();
