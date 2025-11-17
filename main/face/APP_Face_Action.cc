@@ -116,7 +116,7 @@ FaceAction::FaceAction()
                         // 状态机
                         FaceAction::getInstance().stateMachine();
                         // 用于测试表情
-                        // FaceAction::getInstance().Emo_test();
+                        // FaceAction::getInstance().Mouth_test();
                     },
                     "stateMachine",
                     //"Emo_test",
@@ -3014,27 +3014,35 @@ void FaceAction::Emo_test()
 {
     // 测试表情
     ESP_LOGI(TAG, "FaceEmo test running");
-
-    for (size_t i = 0; i <= APP_FACE_CONFUSED_FIRST_5; ++i)
+    SET_ALL_SERVO_SLOW(1000);
+    while (1)
     {
-        // SET_EYEBALL_SERVO_SLOW(1000);
-        SET_ALL_SERVO_SLOW(1000);
-        FaceEmo::displayEmo(static_cast<App_Face_Emo_e>(i));
-        vTaskDelay(pdMS_TO_TICKS(5000));
-        SET_ALL_SERVO_NORMAL();
+        for (size_t i = 0; i <= APP_FACE_CONFUSED_5; ++i)
+        {
+            FaceEmo::displayEmo(static_cast<App_Face_Emo_e>(i));
+            vTaskDelay(pdMS_TO_TICKS(3000));
+        }
     }
+
+    SET_ALL_SERVO_NORMAL();
 }
 
 void FaceAction::Mouth_test()
 {
     // 测试嘴型
     ESP_LOGI(TAG, "FaceEmo Mouth test running");
-
-    for (size_t i = MOUTH_STATE_A; i <= MOUTH_STATE_WHISTLE_4; ++i)
+    SET_ALL_SERVO_SLOW(1000);
+    for (size_t i = MOUTH_SPEAK_NEU_1; i <= MOUTH_SPEAK_NEG_7; ++i)
     {
         FaceEmo::setMouthShape(static_cast<Mouth_Shape_e>(i));
-        vTaskDelay(pdMS_TO_TICKS(2000));
+        // ESP_LOGI(TAG, "Mouth shape set to %d", i);
+        vTaskDelay(pdMS_TO_TICKS(3000));
+        if (i == MOUTH_SPEAK_NEG_7)
+        {
+            i = MOUTH_SPEAK_NEU_1 - 1; // 重置循环
+        }
     }
+    SET_ALL_SERVO_NORMAL();
 }
 
 void FaceAction::idleTask()

@@ -574,6 +574,11 @@ public:
         return es8388_cmd_ ? es8388_cmd_->Done() : true;
     }
 
+    virtual int GetFaceUartNum() const override
+    {
+        return FACE_UART_PORT;
+    }
+
 #ifdef CONFIG_USE_EXIO_PA
     virtual void SetExternalPAEnable(bool enabled) override
     {

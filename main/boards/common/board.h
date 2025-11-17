@@ -66,4 +66,6 @@ public:
         return new BOARD_CLASS_NAME();  \
     }
 
+/* C 端 API 在 board_c_api.cc 中实现，这里不再提供定义 */
+
 #endif // BOARD_H

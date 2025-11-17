@@ -558,31 +558,30 @@ private:
     void InitializeButtons()
     {
 
-        // boot_button_.OnClick([this]()
-        //                      {
-        //     auto& app = Application::GetInstance();
-        //     if (app.GetDeviceState() == kDeviceStateStarting && !WifiStation::GetInstance().IsConnected()) {
-        //         ResetWifiConfiguration();
-        //     }
-        //     app.ToggleChatState(); });
-        // 暂时覆盖：按下 BOOT 按钮即发送一帧测试数据（type=0x06），方便另一台设备的 FaceProtocol 收到并打印
         boot_button_.OnClick([this]()
                              {
-            if (!face_protocol_) {
-                ESP_LOGE(TAG, "FaceProtocol not initialized, cannot send test frame");
-                return;
+            auto& app = Application::GetInstance();
+            if (app.GetDeviceState() == kDeviceStateStarting && !WifiStation::GetInstance().IsConnected()) {
+                ResetWifiConfiguration();
             }
-            int a = 100;
-            int b = 50;
-            std::vector<uint8_t> params = { static_cast<uint8_t>((a >> 24) & 0xFF), static_cast<uint8_t>((a >> 16) & 0xFF),
-                                            static_cast<uint8_t>((a >> 8) & 0xFF),  static_cast<uint8_t>(a & 0xFF),
-                                            static_cast<uint8_t>((b >> 24) & 0xFF), static_cast<uint8_t>((b >> 16) & 0xFF),
-                                            static_cast<uint8_t>((b >> 8) & 0xFF),  static_cast<uint8_t>(b & 0xFF) };
+            app.ToggleChatState(); });
+        // 暂时覆盖：按下 BOOT 按钮即发送一帧测试数据（type=0x06），方便另一台设备的 FaceProtocol 收到并打印
+        // boot_button_.OnClick([this]()
+        //                      {
+        //     if (!face_protocol_) {
+        //         ESP_LOGE(TAG, "FaceProtocol not initialized, cannot send test frame");
+        //         return;
+        //     }
+        //     int a = 100;
+        //     int b = 50;
+        //     std::vector<uint8_t> params = { static_cast<uint8_t>((a >> 24) & 0xFF), static_cast<uint8_t>((a >> 16) & 0xFF),
+        //                                     static_cast<uint8_t>((a >> 8) & 0xFF),  static_cast<uint8_t>(a & 0xFF),
+        //                                     static_cast<uint8_t>((b >> 24) & 0xFF), static_cast<uint8_t>((b >> 16) & 0xFF),
+        //                                     static_cast<uint8_t>((b >> 8) & 0xFF),  static_cast<uint8_t>(b & 0xFF) };
 
-
-            bool ok = face_protocol_->send(0x07, params);
-            ESP_LOGI(TAG, "BOOT pressed: send type=0x07 %s, rtt=%lld us",
-                     ok ? "OK" : "FAIL", (long long)face_protocol_->last_rtt_us()); });
+        //     bool ok = face_protocol_->send(0x07, params);
+        //     ESP_LOGI(TAG, "BOOT pressed: send type=0x07 %s, rtt=%lld us",
+        //              ok ? "OK" : "FAIL", (long long)face_protocol_->last_rtt_us()); });
     };
 
     void InitializeDisplay()
@@ -596,7 +595,7 @@ public:
     {
         InitializeDisplay();
         // 启动 UART 面部协议（内部会启动底层字节流并注册接收回调）
-        InitializeUartFaceProtocol();
+        // InitializeUartFaceProtocol();
         InitializeCodecI2c();
         // InitializeIot();
         // InitializeLCD();
@@ -631,6 +630,11 @@ public:
     virtual Display *GetDisplay() override
     {
         return display_;
+    }
+
+    virtual int GetFaceUartNum() const override
+    {
+        return UART_PORT;
     }
 };
 
