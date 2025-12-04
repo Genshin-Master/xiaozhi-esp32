@@ -4,6 +4,7 @@
  */
 #include "FaceProtocol.h"
 #include <esp_log.h>
+#include <utility>
 
 static const char *FP_TAG = "FaceProtoSimple";
 static constexpr uint8_t H0 = 0xAAu;
@@ -36,21 +37,29 @@ static inline uint8_t bitrev8(uint8_t x)
     return x;
 }
 
-FaceProtocol::FaceProtocol(IByteStream &io) : io_(io) {}
-FaceProtocol::FaceProtocol(IByteStream &io, const Config &cfg) : io_(io), cfg_(cfg) {}
+FaceProtocol::FaceProtocol(std::unique_ptr<IByteStream> io) : io_(std::move(io)) {}
+FaceProtocol::FaceProtocol(std::unique_ptr<IByteStream> io, const Config &cfg) : io_(std::move(io)), cfg_(cfg) {}
 FaceProtocol::~FaceProtocol() { stop(); }
 
 // 绑定底层回调并启动接收。
 bool FaceProtocol::start()
 {
-    io_.setOnBytes([this](const uint8_t *d, size_t n)
-                   { onBytes(d, n); });
+    if (!io_)
+        return false;
+    io_->setOnBytes([this](const uint8_t *d, size_t n)
+                    { onBytes(d, n); });
     resetParser();
-    return io_.start();
+    return io_->start();
 }
 
 // 停止底层（不强行清理解析缓冲——可根据需要扩展）。
-void FaceProtocol::stop() { io_.stop(); }
+void FaceProtocol::stop()
+{
+    if (io_)
+    {
+        io_->stop();
+    }
+}
 
 // 注册或覆盖处理器。
 void FaceProtocol::on(uint8_t type, Handler h)
@@ -98,6 +107,8 @@ uint8_t FaceProtocol::calcCrc8(uint8_t type, uint32_t len, const uint8_t *params
 // 发送命令：串行化进入事务 > 多次尝试写入并等待 ACK。
 bool FaceProtocol::send(uint8_t type, const std::vector<uint8_t> &params)
 {
+    if (!io_)
+        return false;
     if (type == 0xFFu)
         return false; // 保留 ACK 类型
     uint32_t frame_len = 6 + (uint32_t)params.size();
@@ -121,7 +132,11 @@ bool FaceProtocol::send(uint8_t type, const std::vector<uint8_t> &params)
         ack_received_ = false;
         ack_ = Ack::ERR;
         send_tp_ = std::chrono::steady_clock::now();
-        bool ok = io_.write(frame.data(), frame.size(), 500);
+        if (!io_)
+        {
+            break;
+        }
+        bool ok = io_->write(frame.data(), frame.size(), 500);
         if (!ok)
         {
             ESP_LOGW(FP_TAG, "write failed attempt %d", attempt);
@@ -134,7 +149,7 @@ bool FaceProtocol::send(uint8_t type, const std::vector<uint8_t> &params)
             ESP_LOGW(FP_TAG, "ACK timeout attempt %d", attempt);
             awaiting_ack_ = false;
             lk.unlock();
-            io_.flushInput();
+            io_->flushInput();
             continue;
         }
         awaiting_ack_ = false;
@@ -146,7 +161,7 @@ bool FaceProtocol::send(uint8_t type, const std::vector<uint8_t> &params)
         }
         ESP_LOGW(FP_TAG, "ACK error attempt %d", attempt);
         lk.unlock();
-        io_.flushInput();
+        io_->flushInput();
     }
     {
         std::lock_guard<std::mutex> lk(mutex_);
@@ -162,7 +177,10 @@ void FaceProtocol::sendAck(Ack a)
     std::vector<uint8_t> params{static_cast<uint8_t>(a)};
     auto frame = buildFrame(0xFFu, params);
     std::lock_guard<std::mutex> lk(mutex_);
-    io_.write(frame.data(), frame.size(), 200);
+    if (io_)
+    {
+        io_->write(frame.data(), frame.size(), 200);
+    }
 }
 
 // 重置解析状态机。

@@ -3,6 +3,7 @@
 #include <cstddef>
 #include <vector>
 #include <functional>
+#include <memory>
 #include <mutex>
 #include <condition_variable>
 #include <chrono>
@@ -39,8 +40,8 @@ public:
         uint32_t max_frame_len = 2048;      ///< 最大允许帧长度（type+len+params+crc）
     };
 
-    explicit FaceProtocol(IByteStream &io);
-    FaceProtocol(IByteStream &io, const Config &cfg);
+    explicit FaceProtocol(std::unique_ptr<IByteStream> io);
+    FaceProtocol(std::unique_ptr<IByteStream> io, const Config &cfg);
     ~FaceProtocol();
 
     /** 启动协议：注册底层回调并开始接收。 */
@@ -89,7 +90,7 @@ private:
     };
 
 private:
-    IByteStream &io_;
+    std::unique_ptr<IByteStream> io_;
     Config cfg_{};
 
     // 业务处理

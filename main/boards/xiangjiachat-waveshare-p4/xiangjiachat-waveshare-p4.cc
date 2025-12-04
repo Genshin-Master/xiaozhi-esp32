@@ -104,8 +104,6 @@ private:
     TaskHandle_t uart_task_handle_;
     sdmmc_card_t *card = NULL;
     const char *mount_point = MOUNT_POINT;
-    // 独占智能指针
-    std::unique_ptr<UartByteStreamEspIdf> uart_stream_;
     std::unique_ptr<FaceProtocol> face_protocol_;
     // static void HandleUartData(uint8_t *data, size_t size);
     // static void UartEventTask(void *arg);
@@ -116,8 +114,8 @@ private:
         io_cfg.tx_io = GPIO_NUM_4;
         io_cfg.rx_io = GPIO_NUM_5;
 
-        uart_stream_ = std::make_unique<UartByteStreamEspIdf>(io_cfg);
-        face_protocol_ = std::make_unique<FaceProtocol>(*uart_stream_);
+        auto stream = std::make_unique<UartByteStreamEspIdf>(io_cfg);
+        face_protocol_ = std::make_unique<FaceProtocol>(std::move(stream));
         // 注册一个示例命令处理器：打印前 32 字节为十六进制，并返回 true 以回 ACK=OK
         face_protocol_->on(0x07, [](const std::vector<uint8_t> &params) -> bool
                            {

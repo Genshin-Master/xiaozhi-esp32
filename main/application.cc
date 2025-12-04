@@ -20,6 +20,8 @@
 #include "APP_Face_Emo.h"
 #include "APP_Face_Action.h"
 #include "APP_Face_Map.h"
+#include "INT_Neck_Control.h"
+#include "face/neck/neck_test_script.h"
 
 #define TAG "Application"
 
@@ -643,6 +645,9 @@ void Application::Start()
         FaceMap::getInstance().init();
         vTaskDelete(NULL); }, "Emo_Task_Create", 2048, this, 5, NULL);
 #endif
+
+    static INT_Neck_Control neck_control(50); // 设置控制周期为50ms
+    RunNeckPoseCalibration(neck_control);
 }
 
 // Add a async task to MainLoop
@@ -787,7 +792,7 @@ void Application::OnWakeWordDetected()
     }
     else if (device_state_ == kDeviceStateSpeaking)
     {
-        AbortSpeaking(kAbortReasonWakeWordDetected);
+        // AbortSpeaking(kAbortReasonWakeWordDetected);
     }
     else if (device_state_ == kDeviceStateActivating)
     {
@@ -797,7 +802,7 @@ void Application::OnWakeWordDetected()
 
 void Application::AbortSpeaking(AbortReason reason)
 {
-    ESP_LOGI(TAG, "Abort speaking");
+    ESP_LOGI(TAG, "Abort speaking, reason=%d", static_cast<int>(reason));
     aborted_ = true;
     if (protocol_)
     {

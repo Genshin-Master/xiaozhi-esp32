@@ -1,4 +1,5 @@
 #include "ml307_board.h"
+// #include "wifi_board.h"
 #include "codecs/es8388_audio_codec.h"
 #include "codecs/usb_audio_codec.h"
 #include "display/display.h"
@@ -19,6 +20,7 @@
 #include "esp_vfs_fat.h"
 #include "sdmmc_cmd.h"
 #include "driver/sdmmc_host.h"
+#include <driver/uart.h>
 #include "esp_ldo_regulator.h"
 #include <dirent.h>
 #include <sys/stat.h>
@@ -272,6 +274,7 @@ const ES8388CMD_Test::Cmd ES8388CMD_Test::kCmds_[] = {
 size_t ES8388CMD_Test::Count() const { return sizeof(kCmds_) / sizeof(kCmds_[0]); }
 ES8388CMD_Test *ES8388CMD_Test::instance_ = nullptr;
 
+// class XiangJiaChat_ZhenDianYuanZhi_P4 : public WifiBoard
 class XiangJiaChat_ZhenDianYuanZhi_P4 : public Ml307Board
 {
 private:
@@ -504,6 +507,7 @@ private:
     }
 
 public:
+    // XiangJiaChat_ZhenDianYuanZhi_P4() : boot_button_(BOOT_BUTTON_GPIO)
     XiangJiaChat_ZhenDianYuanZhi_P4() : Ml307Board(ML307_TX_PIN, ML307_RX_PIN),
                                         boot_button_(BOOT_BUTTON_GPIO)
     {
@@ -520,7 +524,9 @@ public:
 #endif
         InitializeButtons();
         InitializeSdmmc();
+#ifdef CONFIG_FACE_EMO_ENABLE
         InitializeUart();
+#endif
     }
 
     virtual AudioCodec *GetAudioCodec() override
@@ -546,11 +552,6 @@ public:
     virtual Display *GetDisplay() override
     {
         return display_;
-    }
-
-    virtual int GetFaceUartNum() const override
-    {
-        return FACE_UART_PORT;
     }
 
     // 对外公开：触发一次，发送 CSV 队列中的下一条命令

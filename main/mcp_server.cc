@@ -553,6 +553,8 @@ void McpServer::ParseCapabilities(const cJSON *capabilities)
         auto token = cJSON_GetObjectItem(vision, "token");
         if (cJSON_IsString(url))
         {
+            ESP_LOGI(TAG, "Set vision explain URL: %s", url->valuestring);
+            ESP_LOGI(TAG, "Set vision explain token: %s", cJSON_IsString(token) ? token->valuestring : "(none)");
             auto camera = Board::GetInstance().GetCamera();
             if (camera)
             {
