@@ -9,10 +9,10 @@
 #include "freertos/semphr.h"
 #include "freertos/task.h"
 #include "esp_err.h"
+#include "esp_timer.h"
 
 #include "Neck/INT_Neck_Control.h"
-#include "FaceProtocol/FaceProtocol.h"
-#include "FaceProtocol/UartByteStreamEspIdf.h"
+#include "board.h"
 
 #ifdef __cplusplus
 
@@ -43,13 +43,24 @@ public:
         float pitch_max_deg = 20.0f;       ///< 俯仰角限制。
         float oscillation_damping = 0.55f; ///< 振荡时的阻尼系数。
         float ema_alpha = 0.05f;           ///< 指数移动平均滤波系数。
+
+        // MQTT 参数（用于接收 K230 坐标上报）
+        int mqtt_connect_id = 1;                                      ///< 连接槽位，避免与主协议冲突。
+        int mqtt_keepalive = 60;                                      ///< keepalive 秒。
+        int mqtt_port = 8883;                                         ///< 端口，8883 为 SSL。
+        std::string mqtt_host = "ya7d1fda.ala.cn-hangzhou.emqxsl.cn"; ///< 服务器地址。
+        std::string mqtt_client_id = "110";                           ///< 客户端 ID。
+        std::string mqtt_username = "esp32";                          ///< 用户名。
+        std::string mqtt_password = "123123";                         ///< 密码。
+        std::string mqtt_sub_topic = "k230_to_esp";                   ///< 订阅主题。
+        std::string mqtt_pub_topic = "esp_to_k230";                   ///< 发布主题。
     };
 
     struct Detection
     {
         float x_px = 0.0f;
         float y_px = 0.0f;
-        bool has_target = false;
+        // 不再使用 has_target 标志，始终按固定周期计算
     };
 
     FaceTargetTracker(INT_Neck_Control &neck);
@@ -73,18 +84,23 @@ private:
     {
         float x_px = 0.0f;
         float y_px = 0.0f;
-        bool has_target = false;
     };
 
     static void TaskEntry(void *arg);
     void runTask();
+
+    // MQTT 辅助：连接与重连计划
+    void connectMqttOrSchedule();
+    void scheduleMqttReconnect(uint32_t delay_ms);
+    static void MqttReconnectTimerCb(void *arg);
 
     Config copyConfig() const;
     bool fetchSample(Sample &out);
     float clampf(float value, float lo, float hi) const;
 
     INT_Neck_Control &neck_;
-    std::unique_ptr<FaceProtocol> protocol_;
+    std::unique_ptr<Mqtt> mqtt_;
+    esp_timer_handle_t mqtt_reconnect_timer_ = nullptr;
     std::atomic<bool> running_{false};
     Config config_{};
     TaskHandle_t task_handle_ = nullptr;

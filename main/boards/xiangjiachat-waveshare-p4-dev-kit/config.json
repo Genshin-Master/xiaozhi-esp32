@@ -1,0 +1,12 @@
+{
+    "target": "esp32p4",
+    "builds": [
+        {
+            "name": "xiangjiachat-waveshare-p4-dev-kit",
+            "sdkconfig_append": [
+                "CONFIG_USE_DISPLAY=n",
+                "CONFIG_USE_DEVICE_AEC=y"
+            ]
+        }
+    ]
+}

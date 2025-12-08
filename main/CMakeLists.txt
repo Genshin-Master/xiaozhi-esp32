@@ -72,6 +72,7 @@ set(SOURCES "audio/audio_codec.cc"
     "device_state_event.cc"
     "assets.cc"
     "main.cc"
+    "Network_Test.cc"
 )
 
 set(INCLUDE_DIRS "." "display" "display/lvgl_display" "display/lvgl_display/jpg" "audio" "audio/resampler" "protocols")
@@ -570,6 +571,9 @@ elseif((CONFIG_BOARD_TYPE_XIANGJIA_CHAT_ZHEN_DIAN_YUAN_ZHI_P4))
     set(DEFAULT_ASSETS ${ASSETS_XIAOZHI_WAKENET_ONLY})
 elseif(CONFIG_BOARD_TYPE_XIANGJIA_CHAT_WAVESHARE_P4)
     set(BOARD_TYPE "xiangjiachat-waveshare-p4")
+    set(DEFAULT_ASSETS ${ASSETS_XIAOZHI_WAKENET_ONLY})
+elseif(CONFIG_BOARD_TYPE_XIANGJIA_CHAT_WAVESHARE_P4_DEV_KIT)
+    set(BOARD_TYPE "xiangjiachat-waveshare-p4-dev-kit")
     set(DEFAULT_ASSETS ${ASSETS_XIAOZHI_WAKENET_ONLY})
 endif()
 

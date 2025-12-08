@@ -735,7 +735,10 @@ void RunRollOnlyNeckTestCuston(INT_Neck_Control &neck_control)
  */
 void RunNeckMultiAxisTrajectory(INT_Neck_Control &neck_control)
 {
-    neck_control.init();
+    INT_Neck_Control::Config config;
+    config.enable_pose_lut = false;
+    config.ff_enable = false;
+    neck_control.init(config);
 
     constexpr TickType_t control_period = pdMS_TO_TICKS(50);
     constexpr TickType_t log_period = pdMS_TO_TICKS(500);

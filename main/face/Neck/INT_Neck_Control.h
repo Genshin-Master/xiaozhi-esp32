@@ -17,6 +17,7 @@
 #include "../FaceProtocol/UartByteStreamEspIdf.h"
 #include "../FT_Lib/UartTransport.hh"
 #include "neck_pose_lut.h"
+#include "sdkconfig.h"
 
 /**
  * @brief 三轴颈部控制器：Yaw 使用舵机编码器，Pitch/Roll 使用 IMU901 姿态角。
@@ -55,14 +56,20 @@ public:
      */
     struct ServoBusConfig
     {
-        uart_port_t port = UART_NUM_2;   ///< 使用的 UART 端口。
+        uart_port_t port = UART_NUM_2; ///< 使用的 UART 端口。
+                                       // 正点原子
+#ifdef CONFIG_BOARD_TYPE_XIANGJIA_CHAT_WAVESHARE_P4_DEV_KIT
+        gpio_num_t tx_pin = GPIO_NUM_5; ///< TX 引脚。
+        gpio_num_t rx_pin = GPIO_NUM_4; ///< RX 引脚。
+#else
         gpio_num_t tx_pin = GPIO_NUM_28; ///< TX 引脚。
         gpio_num_t rx_pin = GPIO_NUM_29; ///< RX 引脚。
-        int baud_rate = 115200;          ///< 波特率。
-        int rx_buffer = 512;             ///< UART 接收缓冲。
-        int tx_buffer = 512;             ///< UART 发送缓冲。
-        int write_timeout_ms = 20;       ///< 写超时时间。
-        int read_timeout_ms = 20;        ///< 读超时时间。
+#endif
+        int baud_rate = 115200;    ///< 波特率。
+        int rx_buffer = 512;       ///< UART 接收缓冲。
+        int tx_buffer = 512;       ///< UART 发送缓冲。
+        int write_timeout_ms = 20; ///< 写超时时间。
+        int read_timeout_ms = 20;  ///< 读超时时间。
     };
 
     /**
@@ -80,17 +87,23 @@ public:
      */
     struct Config
     {
-        uint16_t loop_period_ms = 10;                             ///< 控制周期（ms）。
-        ServoChannel yaw_channel{1, 1365, 2730, 2048};            ///< 偏航舵机标定。
-        ServoChannel pitch_left{2, 1550, 2500, 2025};             ///< 左俯仰舵机标定。
-        ServoChannel pitch_right{3, 1550, 2500, 2025};            ///< 右俯仰舵机标定。
-        AxisPidConfig pitch_pid{4.00f, 0.5f, 0.1f, 0.00f, 0.00f}; ///< 俯仰 PID。
-        AxisPidConfig roll_pid{2.00f, 0.5f, 0.1f, 0.00f, 0.00f};  ///< 横滚 PID。
-        ServoBusConfig servo_bus;                                 ///< 舵机总线配置。
-        UartByteStreamEspIdf::Config imu_uart{                    ///< IMU 串口配置。
+        uint16_t loop_period_ms = 10;                               ///< 控制周期（ms）。
+        ServoChannel yaw_channel{1, 1365, 2730, 2048};              ///< 偏航舵机标定。
+        ServoChannel pitch_left{2, 1550, 2500, 2025};               ///< 左俯仰舵机标定。
+        ServoChannel pitch_right{3, 1550, 2500, 2025};              ///< 右俯仰舵机标定。
+        AxisPidConfig pitch_pid{0.50f, 0.01f, 0.01f, 0.00f, 0.00f}; ///< 俯仰 PID。
+        AxisPidConfig roll_pid{0.50f, 0.01f, 0.01f, 0.00f, 0.00f};  ///< 横滚 PID。
+        ServoBusConfig servo_bus;                                   ///< 舵机总线配置。
+        UartByteStreamEspIdf::Config imu_uart{                      ///< IMU 串口配置。
                                               .port = UART_NUM_4,
+#ifdef CONFIG_BOARD_TYPE_XIANGJIA_CHAT_WAVESHARE_P4_DEV_KIT
+                                              .tx_io = GPIO_NUM_21,
+                                              .rx_io = GPIO_NUM_20,
+#else
+
                                               .tx_io = 17,
                                               .rx_io = 20,
+#endif
                                               .baud = 115200,
                                               .rx_buffer_size = 2048,
                                               .tx_buffer_size = 1024,
@@ -108,6 +121,11 @@ public:
         float roll_deadband_deg = 0.8f;                          ///< 横滚死区。
         const char *pose_lut_path = "/sdcard/neck/pose_lut.bin"; ///< 前馈查表文件。
         bool enable_pose_lut = true;                             ///< 是否尝试加载查表。
+        // 前馈门控参数：大幅目标变更时优先查表快速对位，达标后再启用 PID 微调。
+        bool ff_enable = true;             ///< 启用查表+PID 两阶段。
+        float ff_trigger_delta_deg = 3.0f; ///< 触发前馈的目标-测量角度差阈值（任一轴超过即触发）。
+        int ff_reach_window_ticks = 10;    ///< 判定“已到表中目标”的舵机位置窗口（ticks）。
+        uint32_t ff_timeout_ms = 800;      ///< 前馈阶段最大持续时间，超时则回退到 PID。
     };
 
 public:
@@ -258,6 +276,18 @@ private:
     void loadPoseLookup();
 
 private:
+    enum class ControlPhase : uint8_t
+    {
+        PID = 0,
+        FF_Slew = 1
+    };
+    struct FfState
+    {
+        int target2_ticks = 0;
+        int target3_ticks = 0;
+        TickType_t deadline = 0;
+    };
+
     SemaphoreHandle_t neck_mutex_ = nullptr;          ///< 保护姿态/目标的互斥量。
     TaskHandle_t taskHandle_ = nullptr;               ///< 控制任务句柄。
     bool servo_uart_installed_ = false;               ///< UART 驱动是否已装载。
@@ -278,4 +308,6 @@ private:
     std::string pose_lut_path_{};                     ///< 查表文件路径。
     NeckPoseLookupTable pose_lut_{};                  ///< 姿态查表对象。
     bool pose_lut_loaded_ = false;                    ///< 查表是否可用。
+    ControlPhase control_phase_ = ControlPhase::PID;  ///< 当前控制阶段。
+    FfState ff_state_{};                              ///< 前馈阶段的目标与时限。
 };

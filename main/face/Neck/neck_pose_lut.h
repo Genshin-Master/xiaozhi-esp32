@@ -87,10 +87,15 @@ private:
     bool validateHeader(const Header &header) const;
     size_t index(size_t pitch_index, size_t roll_index) const;
     float clamp(float value, float lo, float hi) const;
+    void updateBounds();
 
 private:
     GridAxis pitch_axis_{};
     GridAxis roll_axis_{};
     std::vector<Entry> entries_;
     bool loaded_ = false;
+    float pitch_min_ = 0.0f;
+    float pitch_max_ = 0.0f;
+    float roll_min_ = 0.0f;
+    float roll_max_ = 0.0f;
 };

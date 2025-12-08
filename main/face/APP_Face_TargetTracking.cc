@@ -3,6 +3,7 @@
 #include <cmath>
 
 #include "esp_log.h"
+#include "boards/common/board.h"
 
 namespace
 {
@@ -16,6 +17,8 @@ namespace
             return hi;
         return value;
     }
+
+    // 空命名空间仅保留工具函数
 }
 
 // 提供无参配置构造，委托到完整版构造函数。
@@ -80,29 +83,64 @@ esp_err_t FaceTargetTracker::start()
         return ESP_ERR_NO_MEM;
     }
 
-    UartByteStreamEspIdf::Config io_cfg = {};
-    io_cfg.port = UART_NUM_3;
-    io_cfg.tx_io = GPIO_NUM_30;
-    io_cfg.rx_io = GPIO_NUM_31;
+    // 为避免与主协议复用同一 connect_id（例如 ML307 调制解调器要求显式 ID），
+    // 这里选择与主协议不同的连接槽位：主协议用 0，本模块用 1。
+    // 使用配置中的 connect_id，避免与主协议冲突
+    ESP_LOGI(TAG, "Creating MQTT client with connect_id=%d", config_.mqtt_connect_id);
+    mqtt_ = Board::GetInstance().GetNetwork()->CreateMqtt(config_.mqtt_connect_id);
 
-    auto stream = std::make_unique<UartByteStreamEspIdf>(io_cfg);
-    protocol_ = std::make_unique<FaceProtocol>(std::move(stream));
-    // 注册一个接收回调，用以接收来自目标检测模块传回的坐标，8字节，小端序，uint16_t x, uint16_t y
-    protocol_->on(0x07, [this](const std::vector<uint8_t> &params) -> bool
-                  {
-        if (params.size() != 4)
-            return false;
-        uint16_t x = static_cast<uint16_t>(params[0]) | (static_cast<uint16_t>(params[1]) << 8);
-        uint16_t y = static_cast<uint16_t>(params[2]) | (static_cast<uint16_t>(params[3]) << 8);
-        updateDetection(static_cast<float>(x), static_cast<float>(y), true);
-        ESP_LOGD(TAG, "Received target position: x=%u, y=%u", x, y);
-        return true; });
+    mqtt_->SetKeepAlive(config_.mqtt_keepalive);
+    // 注册事件回调
+    mqtt_->OnConnected([this]()
+                       {
+                        // 连接建立后重新订阅并声明在线
+                        if(mqtt_->Subscribe(config_.mqtt_sub_topic, 2) == false) {
+                            ESP_LOGW(TAG, "Subscribe failed: %s", config_.mqtt_sub_topic.c_str());
+                        }else {
+                            ESP_LOGI(TAG, "Subscribed to topic: %s on 2 qos", config_.mqtt_sub_topic.c_str());
+                        }
+                        mqtt_->Publish(config_.mqtt_pub_topic, std::string("esp_online"), 0);
+                        ESP_LOGI(TAG, "MQTT connected (FaceTargetTracker)"); });
 
-    // 启动协议（内部会绑定回调并启动底层 ByteStream）
+    mqtt_->OnDisconnected([this]()
+                          {
+                              ESP_LOGW(TAG, "MQTT disconnected (FaceTargetTracker) - scheduling reconnect");
+                              // 2s 后重连
+                              scheduleMqttReconnect(2000); });
+    mqtt_->OnError([this](const std::string &error)
+                   {
+                       ESP_LOGE(TAG, "MQTT error: %s", error.c_str());
+                       // 3s 后重连
+                       scheduleMqttReconnect(3000); });
+    mqtt_->OnMessage([this](const std::string &topic, const std::string &payload)
+                     {
+        // 期望格式："x,y\n"，其中 x,y 为浮点数，单位像素，坐标系与摄像头帧一致
+        // 简单健壮解析：查找逗号分隔，去掉尾随换行
+        //ESP_LOGI("Network_Test", "Received MQTT message on topic %s: %s", topic.c_str(), payload.c_str());
+        size_t comma = payload.find(',');
+        if (comma == std::string::npos) {
+            ESP_LOGW(TAG, "Invalid payload (no comma): %s", payload.c_str());
+            return;
+        }
+        std::string sx = payload.substr(0, comma);
+        std::string sy = payload.substr(comma + 1);
+        // 去除末尾换行/回车
+        while (!sy.empty() && (sy.back() == '\n' || sy.back() == '\r')) sy.pop_back();
+        float x = 0.0f, y = 0.0f;
+        // 使用无异常的 C 风格解析以适配 ESP-IDF 默认设置
+        if (sscanf((sx + "," + sy).c_str(), "%f,%f", &x, &y) == 2) {
+            updateDetection(x, y, true);
+            ESP_LOGI(TAG, "Received target coords: x=%.2f y=%.2f", x, y);
+        } else {
+            ESP_LOGW(TAG, "Failed to parse payload: %s", payload.c_str());
+        } });
 
-    if (!protocol_->start())
+    // // vTaskDelay(pdMS_TO_TICKS(3000)); // 等待网络稳定
+    if (!mqtt_->Connect(config_.mqtt_host, config_.mqtt_port, config_.mqtt_client_id, config_.mqtt_username, config_.mqtt_password))
     {
-        ESP_LOGE(TAG, "Failed to start FaceProtocol");
+        ESP_LOGE(TAG, "Tracker MQTT connect failed");
+        // 不直接失败整个模块，允许后续重试或外部网络恢复
+        scheduleMqttReconnect(5000);
     }
 
     running_.store(true);
@@ -118,7 +156,7 @@ esp_err_t FaceTargetTracker::start()
     {
         running_.store(false);
         task_handle_ = nullptr;
-        protocol_->stop();
+        mqtt_->Disconnect();
         ESP_LOGE(TAG, "Failed to create tracker task");
         return ESP_FAIL;
     }
@@ -136,6 +174,18 @@ void FaceTargetTracker::stop()
         return;
     }
 
+    // 清理重连定时器
+    if (mqtt_reconnect_timer_)
+    {
+        esp_timer_stop(mqtt_reconnect_timer_);
+        esp_timer_delete(mqtt_reconnect_timer_);
+        mqtt_reconnect_timer_ = nullptr;
+    }
+
+    if (mqtt_)
+    {
+        mqtt_->Disconnect();
+    }
     running_.store(false);
     while (task_handle_ != nullptr)
     {
@@ -144,9 +194,9 @@ void FaceTargetTracker::stop()
 }
 
 // 便捷重载：直接用裸 x/y/状态更新待处理的检测数据。
-void FaceTargetTracker::updateDetection(float x_px, float y_px, bool has_target)
+void FaceTargetTracker::updateDetection(float x_px, float y_px, bool /*has_target*/)
 {
-    Detection det{x_px, y_px, has_target};
+    Detection det{x_px, y_px};
     updateDetection(det);
 }
 
@@ -162,17 +212,10 @@ void FaceTargetTracker::updateDetection(const Detection &detection)
         return;
     }
 
-    if (detection.has_target)
-    {
-        pending_sample_.x_px = detection.x_px;
-        pending_sample_.y_px = detection.y_px;
-        pending_sample_.has_target = true;
-        sample_valid_ = true;
-    }
-    else
-    {
-        sample_valid_ = false;
-    }
+    // 始终更新最新坐标，并标记为可用；不再依赖 has_target
+    pending_sample_.x_px = detection.x_px;
+    pending_sample_.y_px = detection.y_px;
+    sample_valid_ = true;
 
     xSemaphoreGive(sample_mutex_);
 }
@@ -267,14 +310,11 @@ void FaceTargetTracker::runTask()
         }
 
         Sample sample;
-        // 若没有新的检测快照则等待下一周期
+        // 固定周期读取最新检测（若无新数据则沿用上一帧）
         if (!fetchSample(sample))
         {
-            continue;
-        }
-        if (!sample.has_target)
-        {
-            continue;
+            // 没有互斥，仍然按上一帧的 pending_sample_ 计算
+            sample = pending_sample_;
         }
 
         // 每次使用最新配置，允许运行时调参
@@ -385,19 +425,77 @@ bool FaceTargetTracker::fetchSample(Sample &out)
         return false;
     }
 
-    bool has_sample = sample_valid_;
-    if (has_sample)
+    if (sample_valid_)
     {
         out = pending_sample_;
-        sample_valid_ = false;
+        // 保留最新样本以供下一周期使用；不清除可用标记，实现连续计算
+    }
+    else
+    {
+        // 若无新样本，沿用上次样本，保证固定周期计算
+        out = pending_sample_;
     }
 
     xSemaphoreGive(sample_mutex_);
-    return has_sample;
+    return true;
 }
 
 // 小工具：统一浮点夹紧的实现，便于单测与静态分析。
 float FaceTargetTracker::clampf(float value, float lo, float hi) const
 {
     return clampf_local(value, lo, hi);
+}
+
+// 触发一次 MQTT 连接尝试；失败则按退避策略重新调度
+void FaceTargetTracker::connectMqttOrSchedule()
+{
+    if (!mqtt_)
+    {
+        return;
+    }
+    Config cfg = copyConfig();
+    bool ok = mqtt_->Connect(cfg.mqtt_host, cfg.mqtt_port,
+                             cfg.mqtt_client_id, cfg.mqtt_username, cfg.mqtt_password);
+    if (!ok)
+    {
+        ESP_LOGW(TAG, "Reconnect attempt failed, will retry");
+        scheduleMqttReconnect(5000);
+        return;
+    }
+    // 成功后的订阅与上线由 OnConnected 回调统一处理
+}
+
+// 安排一次延迟重连（如未创建定时器则创建）
+void FaceTargetTracker::scheduleMqttReconnect(uint32_t delay_ms)
+{
+    if (!mqtt_reconnect_timer_)
+    {
+        esp_timer_create_args_t args{};
+        args.callback = &FaceTargetTracker::MqttReconnectTimerCb;
+        args.arg = this;
+        args.name = "mqtt_reconnect";
+        if (esp_timer_create(&args, &mqtt_reconnect_timer_) != ESP_OK)
+        {
+            ESP_LOGE(TAG, "Failed to create reconnect timer");
+            return;
+        }
+    }
+    // 停止旧计划并安排新的一次性触发
+    esp_timer_stop(mqtt_reconnect_timer_);
+    uint64_t us = static_cast<uint64_t>(delay_ms) * 1000ULL;
+    esp_err_t e = esp_timer_start_once(mqtt_reconnect_timer_, us);
+    if (e != ESP_OK)
+    {
+        ESP_LOGE(TAG, "Failed to start reconnect timer: %d", (int)e);
+    }
+}
+
+// 静态成员：esp_timer 回调入口
+void FaceTargetTracker::MqttReconnectTimerCb(void *arg)
+{
+    auto *self = static_cast<FaceTargetTracker *>(arg);
+    if (self)
+    {
+        self->connectMqttOrSchedule();
+    }
 }

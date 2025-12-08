@@ -185,9 +185,9 @@ private:
     {
         esp_vfs_fat_sdmmc_mount_config_t mount_config = {
 
-            .format_if_mount_failed = false,  // 如果挂载失败，是否格式化SD卡
-            .max_files = 5,                   // 最大打开文件数
-            .allocation_unit_size = 16 * 1024 // 分配单位大小
+            .format_if_mount_failed = false, // 如果挂载失败，是否格式化SD卡
+            .max_files = 5,                  // 最大打开文件数
+            .allocation_unit_size = 2 * 1024 // 分配单位大小
         };
 
         sdmmc_host_t host = SDSPI_HOST_DEFAULT();

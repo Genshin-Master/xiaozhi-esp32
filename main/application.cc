@@ -22,6 +22,8 @@
 #include "APP_Face_Map.h"
 #include "INT_Neck_Control.h"
 #include "face/neck/neck_test_script.h"
+#include "APP_Face_TargetTracking.h"
+#include "Network_Test.h"
 
 #define TAG "Application"
 
@@ -646,8 +648,15 @@ void Application::Start()
         vTaskDelete(NULL); }, "Emo_Task_Create", 2048, this, 5, NULL);
 #endif
 
-    static INT_Neck_Control neck_control(50); // 设置控制周期为50ms
-    RunNeckPoseCalibration(neck_control);
+    // static INT_Neck_Control neck_control(50); // 设置控制周期为50ms
+    // // RunNeckMultiAxisTrajectory(neck_control);
+    // static FaceTargetTracker face_tracker(neck_control);
+    // INT_Neck_Control::Config config;
+    // config.enable_pose_lut = false;
+    // config.ff_enable = false;
+    // neck_control.init(config);
+    // face_tracker.start();
+    // Mqtt_Test();
 }
 
 // Add a async task to MainLoop

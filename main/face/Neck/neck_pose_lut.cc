@@ -120,6 +120,7 @@ NeckPoseLookupTable::NeckPoseLookupTable()
     roll_axis_.min_deg = -18;
     roll_axis_.step_deg = 1;
     roll_axis_.count = 37;
+    updateBounds();
 }
 
 void NeckPoseLookupTable::clear()
@@ -133,6 +134,7 @@ void NeckPoseLookupTable::configureGrid(const GridAxis &pitch, const GridAxis &r
     pitch_axis_ = pitch;
     roll_axis_ = roll;
     entries_.assign(static_cast<size_t>(pitch_axis_.count) * static_cast<size_t>(roll_axis_.count), Entry{});
+    updateBounds();
 }
 
 size_t NeckPoseLookupTable::index(size_t pitch_index, size_t roll_index) const
@@ -238,7 +240,11 @@ esp_err_t NeckPoseLookupTable::loadFromFile(const char *path)
         roll_axis_ = header.roll;
         entries_ = std::move(buffer);
         loaded_ = true;
+        updateBounds();
         ESP_LOGI(TAG, "Loaded LUT (%u x %u grid) from %s", header.pitch.count, header.roll.count, candidate);
+        ESP_LOGI(TAG, "LUT grid: pitch(min=%d,step=%d,count=%d) roll(min=%d,step=%d,count=%d)",
+                 static_cast<int>(pitch_axis_.min_deg), static_cast<int>(pitch_axis_.step_deg), static_cast<int>(pitch_axis_.count),
+                 static_cast<int>(roll_axis_.min_deg), static_cast<int>(roll_axis_.step_deg), static_cast<int>(roll_axis_.count));
         return ESP_OK;
     };
 
@@ -302,6 +308,7 @@ esp_err_t NeckPoseLookupTable::saveToFile(const char *path) const
     header.roll = roll_axis_;
     header.table_crc32 = ComputeCrc(entries_.data(), entries_.size() * sizeof(Entry));
 
+    // Write header (ensure full write)
     size_t written = fwrite(&header, 1, sizeof(header), fp);
     if (written != sizeof(header))
     {
@@ -311,14 +318,21 @@ esp_err_t NeckPoseLookupTable::saveToFile(const char *path) const
         return ESP_FAIL;
     }
 
+    // Write body (retry in a loop if partial writes occur)
     size_t body_bytes = entries_.size() * sizeof(Entry);
-    written = fwrite(entries_.data(), 1, body_bytes, fp);
-    if (written != body_bytes)
+    const uint8_t *body_ptr = reinterpret_cast<const uint8_t *>(entries_.data());
+    size_t remaining = body_bytes;
+    while (remaining > 0)
     {
-        ESP_LOGE(TAG, "Failed to write LUT body (written=%u)", static_cast<unsigned>(written));
-        fclose(fp);
-        remove(tmp_path.c_str());
-        return ESP_FAIL;
+        size_t w = fwrite(body_ptr + (body_bytes - remaining), 1, remaining, fp);
+        if (w == 0)
+        {
+            ESP_LOGE(TAG, "Failed to write LUT body (remaining=%u)", static_cast<unsigned>(remaining));
+            fclose(fp);
+            remove(tmp_path.c_str());
+            return ESP_FAIL;
+        }
+        remaining -= w;
     }
 
     if (!FlushFileSync(fp))
@@ -329,7 +343,16 @@ esp_err_t NeckPoseLookupTable::saveToFile(const char *path) const
         return ESP_FAIL;
     }
 
+    // Verify on-disk size before rename
+    long end_pos = ftell(fp);
     fclose(fp);
+    const long expected_file_size = static_cast<long>(sizeof(header)) + static_cast<long>(body_bytes);
+    if (end_pos != expected_file_size)
+    {
+        ESP_LOGE(TAG, "LUT tmp size mismatch (got=%ld expect=%ld)", end_pos, expected_file_size);
+        remove(tmp_path.c_str());
+        return ESP_FAIL;
+    }
 
     std::string backup_path = std::string(path) + ".bak";
     bool backup_created = false;
@@ -344,7 +367,40 @@ esp_err_t NeckPoseLookupTable::saveToFile(const char *path) const
 
     if (rename(tmp_path.c_str(), path) != 0)
     {
-        ESP_LOGE(TAG, "Failed to rename %s -> %s", tmp_path.c_str(), path);
+        int first_errno = errno;
+        ESP_LOGE(TAG, "Failed to rename %s -> %s (errno=%d)", tmp_path.c_str(), path, first_errno);
+
+        struct stat st{};
+        if (stat(path, &st) == 0)
+        {
+            if (remove(path) == 0)
+            {
+                if (rename(tmp_path.c_str(), path) == 0)
+                {
+                    ESP_LOGW(TAG, "Replaced existing LUT by unlink+rename due to errno=%d", first_errno);
+                    // On success, clean up backup if we created it earlier
+                    if (backup_created)
+                    {
+                        if (remove(backup_path.c_str()) != 0)
+                        {
+                            ESP_LOGW(TAG, "Failed to remove LUT backup %s (errno=%d)", backup_path.c_str(), errno);
+                        }
+                    }
+                    ESP_LOGI(TAG, "Saved LUT file %s (entries=%u)", path, static_cast<unsigned>(entries_.size()));
+                    return ESP_OK;
+                }
+                else
+                {
+                    ESP_LOGE(TAG, "Retry rename after unlink failed %s -> %s (errno=%d)", tmp_path.c_str(), path, errno);
+                }
+            }
+            else
+            {
+                ESP_LOGW(TAG, "Failed to unlink existing %s (errno=%d)", path, errno);
+            }
+        }
+
+        // Cleanup tmp and try to restore backup if possible
         remove(tmp_path.c_str());
         if (backup_created)
         {
@@ -375,16 +431,11 @@ bool NeckPoseLookupTable::interpolate(float pitch_deg, float roll_deg, QueryResu
         return false;
     }
 
-    const float pitch_min = static_cast<float>(pitch_axis_.min_deg);
-    const float pitch_max = pitch_min + static_cast<float>(pitch_axis_.step_deg) * (pitch_axis_.count - 1);
-    const float roll_min = static_cast<float>(roll_axis_.min_deg);
-    const float roll_max = roll_min + static_cast<float>(roll_axis_.step_deg) * (roll_axis_.count - 1);
+    float p = clamp(pitch_deg, pitch_min_, pitch_max_);
+    float r = clamp(roll_deg, roll_min_, roll_max_);
 
-    float p = clamp(pitch_deg, pitch_min, pitch_max);
-    float r = clamp(roll_deg, roll_min, roll_max);
-
-    float pitch_idx = (p - pitch_min) / static_cast<float>(pitch_axis_.step_deg);
-    float roll_idx = (r - roll_min) / static_cast<float>(roll_axis_.step_deg);
+    float pitch_idx = (p - pitch_min_) / static_cast<float>(pitch_axis_.step_deg);
+    float roll_idx = (r - roll_min_) / static_cast<float>(roll_axis_.step_deg);
 
     size_t p0 = static_cast<size_t>(std::floor(pitch_idx));
     size_t r0 = static_cast<size_t>(std::floor(roll_idx));
@@ -424,4 +475,12 @@ bool NeckPoseLookupTable::interpolate(float pitch_deg, float roll_deg, QueryResu
     out.servo2_ticks = static_cast<uint16_t>(std::lround(bilinear(&Entry::servo2_ticks)));
     out.servo3_ticks = static_cast<uint16_t>(std::lround(bilinear(&Entry::servo3_ticks)));
     return true;
+}
+
+void NeckPoseLookupTable::updateBounds()
+{
+    pitch_min_ = static_cast<float>(pitch_axis_.min_deg);
+    pitch_max_ = pitch_min_ + static_cast<float>(pitch_axis_.step_deg) * (pitch_axis_.count - 1);
+    roll_min_ = static_cast<float>(roll_axis_.min_deg);
+    roll_max_ = roll_min_ + static_cast<float>(roll_axis_.step_deg) * (roll_axis_.count - 1);
 }

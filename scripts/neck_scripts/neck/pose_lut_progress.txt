@@ -1,0 +1,8 @@
+total=494
+completed=404
+newly_completed=383
+skipped_existing=21
+failures=90
+last_pitch=0.00
+last_roll=0.00
+last_state=complete

@@ -454,14 +454,85 @@ void INT_Neck_Control::computeAndSendCommands(const Pose &target_pose, const IMU
     int servo1 = clampInt(static_cast<int>(std::lround(yaw_setpoint)),
                           config_.yaw_channel.min_ticks, config_.yaw_channel.max_ticks);
 
-    float delta2_f = pitch_output + roll_output;
-    float delta3_f = -pitch_output + roll_output;
-    int prev_servo2 = last_servo2_ticks_.load();
-    int prev_servo3 = last_servo3_ticks_.load();
-    int servo2 = clampInt(prev_servo2 + static_cast<int>(std::lround(delta2_f)),
+    int servo2 = 0;
+    int servo3 = 0;
+
+    // 两阶段控制：大跳变 -> 前馈快速对位；到位后 -> PID 微调
+    const bool ff_possible = (config_.ff_enable && config_.enable_pose_lut && pose_lut_loaded_);
+
+    auto start_ff_if_needed = [&]()
+    {
+        if (!ff_possible || control_phase_ != ControlPhase::PID)
+            return false;
+        const float d_pitch = std::fabs(pitch_setpoint - pitch_measure);
+        const float d_roll = std::fabs(roll_setpoint - roll_measure);
+        if (d_pitch < config_.ff_trigger_delta_deg && d_roll < config_.ff_trigger_delta_deg) // 改变不够大，不触发前馈
+            return false;
+        NeckPoseLookupTable::QueryResult ff{};
+        if (!pose_lut_.interpolate(pitch_setpoint, roll_setpoint, ff))
+            return false;
+        ff_state_.target2_ticks = clampInt(static_cast<int>(ff.servo2_ticks),
+                                           config_.pitch_left.min_ticks, config_.pitch_left.max_ticks);
+        ff_state_.target3_ticks = clampInt(static_cast<int>(ff.servo3_ticks),
+                                           config_.pitch_right.min_ticks, config_.pitch_right.max_ticks);
+        ff_state_.deadline = xTaskGetTickCount() + pdMS_TO_TICKS(config_.ff_timeout_ms);
+        control_phase_ = ControlPhase::FF_Slew;
+        ESP_LOGI(TAG, "FF slew start: pitch=%.1f roll=%.1f -> s2=%d s3=%d", pitch_setpoint, roll_setpoint, ff_state_.target2_ticks, ff_state_.target3_ticks);
+        // 冻结积分：重置 PID，避免切换瞬间的冲击
+        pitch_pid_.reset(pitch_measure, pitch_setpoint);
+        roll_pid_.reset(roll_measure, roll_setpoint);
+        return true;
+    };
+
+    if (control_phase_ == ControlPhase::PID)
+    {
+        // 尚未进入 FF：尝试按阈值触发 FF
+        (void)start_ff_if_needed();
+    }
+
+    if (control_phase_ == ControlPhase::FF_Slew)
+    {
+        // 直接对位到查表目标
+        servo2 = ff_state_.target2_ticks;
+        servo3 = ff_state_.target3_ticks;
+
+        // 到位判定：读反馈（失败则退化为使用最后指令值）
+        int pos2 = readServoPosition(static_cast<uint8_t>(config_.pitch_left.id));
+        int pos3 = readServoPosition(static_cast<uint8_t>(config_.pitch_right.id));
+        if (pos2 < 0)
+            pos2 = last_servo2_ticks_.load();
+        if (pos3 < 0)
+            pos3 = last_servo3_ticks_.load();
+
+        const int win = std::max(1, config_.ff_reach_window_ticks);
+        const bool reached = (std::abs(pos2 - ff_state_.target2_ticks) <= win) &&
+                             (std::abs(pos3 - ff_state_.target3_ticks) <= win);
+        const bool timeout = (xTaskGetTickCount() > ff_state_.deadline);
+        if (reached || timeout)
+        {
+            control_phase_ = ControlPhase::PID;
+            if (timeout)
+                ESP_LOGW(TAG, "FF slew timeout, fall back to PID");
+            else
+                ESP_LOGI(TAG, "FF slew done, enable PID fine-tune");
+            // 切回 PID 前再对齐一次 PID 内部状态
+            pitch_pid_.reset(pitch_measure, pitch_setpoint);
+            roll_pid_.reset(roll_measure, roll_setpoint);
+        }
+    }
+
+    if (control_phase_ == ControlPhase::PID)
+    {
+        // 基于 PID 的增量更新（相对上次位置）。
+        float delta2_f = pitch_output + roll_output;
+        float delta3_f = -pitch_output + roll_output;
+        int prev_servo2 = last_servo2_ticks_.load();
+        int prev_servo3 = last_servo3_ticks_.load();
+        servo2 = clampInt(prev_servo2 + static_cast<int>(std::lround(delta2_f)),
                           config_.pitch_left.min_ticks, config_.pitch_left.max_ticks);
-    int servo3 = clampInt(prev_servo3 + static_cast<int>(std::lround(delta3_f)),
+        servo3 = clampInt(prev_servo3 + static_cast<int>(std::lround(delta3_f)),
                           config_.pitch_right.min_ticks, config_.pitch_right.max_ticks);
+    }
 
     int delta2 = servo2 - config_.pitch_left.center_ticks;
     int delta3 = servo3 - config_.pitch_right.center_ticks;

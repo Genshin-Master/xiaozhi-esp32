@@ -1,0 +1,25 @@
+板型：XiangjiaChat Waveshare P4 Dev Kit
+网络；双模WiFi+ML307R(TXD=GPIO37, RXD=GPIO38)
+音频编解码：ES8311 + USB音频输入
+    连接关系：
+        I2C_SDA -> GPIO7
+        I2C_SCL -> GPIO8
+        I2S_DSDIN -> GPIO9
+        I2S_LRCK -> GPIO10
+        I2S_ASDOUT -> GPIO11
+        I2S_SCLK -> GPIO12
+        I2S_MCLK -> GPIO13
+        SPK_EN -> GPIO53
+显示屏：无
+SD卡：挂载到/sdcard
+    连接关系：
+        D0 -> GPIO39
+        D1 -> GPIO40
+        D2 -> GPIO41
+        D3 -> GPIO42
+        CLK -> GPIO43
+        CMD -> GPIO44
+        ESP_LD0_VO4 接P沟道MOS管S脚，G脚接GPIO45下拉接地，D脚下拉接SD卡VCC
+BooT按键：GPIO35
+
+
